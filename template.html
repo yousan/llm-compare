@@ -9,6 +9,8 @@
 <meta property="og:description" content="オープンとクローズドの LLM を、1つの表で見比べるページ。スコア、価格、サイズ、公開日、作業の費用。毎日自動で更新。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yousan.github.io/llm-compare/">
+<meta property="og:image" content="https://yousan.github.io/llm-compare/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{
   --ink:#000; --sub:#6b6f76; --line:#e7e7e7; --rule:#d9d9d9; --head:#f1f2f4; --hover:#f8f8f9; --bg:#fff;
@@ -25,8 +27,13 @@ p{text-wrap:pretty;word-break:auto-phrase}
 header{background:var(--head);padding:28px 0 26px;margin-bottom:20px}
 h1{font:700 30px/1.25 var(--sans);letter-spacing:-.01em;margin:0 0 8px}
 header p{margin:0;max-width:64em}
+header{position:relative;overflow:hidden}
 header .wrap{position:relative}
-.lang{position:absolute;right:clamp(28px,3vw,64px);top:4px;display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#fff}
+.fork{position:absolute;z-index:1;top:36px;right:-52px;width:220px;padding:5px 0;transform:rotate(45deg);background:#000;color:#fff;text-align:center;font:500 13px/1.5 var(--sans);text-decoration:none}
+.fork:hover{background:#333}
+.fork:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.forkm{display:none}
+.lang{position:absolute;right:158px;top:4px;display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#fff}
 .lang button{all:unset;cursor:pointer;padding:5px 12px;font-size:13px;line-height:1.5}
 .lang button:hover{background:var(--hover)}
 .lang button[aria-pressed=true]{background:#000;color:#fff}
@@ -34,9 +41,11 @@ header .wrap{position:relative}
 header .when{color:var(--sub);font-size:13px;margin-top:6px}
 
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.under{display:flex;align-items:center;gap:4px 18px;margin:10px 0 8px;font-size:13px}
-.link{all:unset;cursor:pointer;font-size:13px;text-decoration:underline;text-decoration-color:#b9bcc2;text-underline-offset:4px;padding:4px 0}
+.under{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:10px 0 8px;font-size:13px}
+.link{all:unset;cursor:pointer;white-space:nowrap;font-size:13px;text-decoration:underline;text-decoration-color:#b9bcc2;text-underline-offset:4px;padding:4px 0}
 .link:hover{text-decoration-color:#000}
+.share{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.share svg{width:13px;height:13px;fill:currentColor}
 .link:focus-visible{outline:2px solid #000;outline-offset:2px}
 .bar input[type=search]{height:36px;width:260px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .btn{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--head);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:14px}
@@ -125,6 +134,8 @@ footer ul{margin:0;padding-left:1.2em}
   header p{font-size:13px}
   header .when{font-size:12px;margin-top:2px}
   .lang{right:14px;top:0}
+  .fork{display:none}
+  .forkm{display:inline-block;margin-left:10px;text-underline-offset:3px}
   .lang button{padding:6px 10px;font-size:12px}
   tr.sub td.name{padding-left:14px}
   .nm::after{margin-right:0}
@@ -224,11 +235,11 @@ table.one tr.c th{border-top:0}
 <symbol id="i-closed" viewBox="0 0 16 16"><rect class="f" x="3.2" y="7.2" width="9.6" height="7" rx="1.2"/><path d="M5.1 7V4.7a2.9 2.9 0 0 1 5.8 0V7"/></symbol>
 </svg>
 <div class="page">
-<header><div class="wrap">
+<header><a class="fork" href="https://github.com/yousan/llm-compare">Fork me on GitHub</a><div class="wrap">
   <h1 data-t="title"></h1>
   <div class="lang" role="group" aria-label="Language"><button data-lang="ja" lang="ja">日本語</button><button data-lang="en" lang="en">English</button></div>
   <p data-t="lead"></p>
-  <p class="when" id="when"></p>
+  <p class="when"><span id="when"></span><a class="forkm" href="https://github.com/yousan/llm-compare">Fork me on GitHub</a></p>
 </div></header>
 <main class="wrap" inert>
   <div class="bar" id="bar">
@@ -243,6 +254,7 @@ table.one tr.c th{border-top:0}
     <span class="count" id="count" aria-live="polite"></span>
     <label class="ck"><input type="checkbox" id="sx"><span data-t="sx"></span></label>
     <button class="link" id="copy" data-t="copy"></button>
+    <a class="link share" id="share" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span data-t="share"></span></a>
     <button class="link" id="reset" data-t="reset"></button>
   </div>
   <div class="scroll" id="scroll" tabindex="0"></div>
@@ -266,7 +278,7 @@ const T={
  when:[(d,n)=>`${d} 時点・全 ${n} モデル`,(d,n)=>`As of ${d} · ${n} models in total`],
  q:["モデル名でさがす","Search models"], table:["比較表","Comparison table"],
  fWho:["モデル","Models"],fSize:["サイズ","Size"],fSince:["公開日","Released"],fPrice:["出力の価格","Output price"],fCols:["列","Columns"],
- copy:["URL をコピー","Copy URL"],copied:["コピーした","Copied"],reset:["最初の状態に戻す","Reset"],
+ copy:["URL をコピー","Copy URL"],copied:["コピーした","Copied"],share:["X でシェア","Share on X"],shareText:["オープンとクローズドの LLM を1つの表で比べる","open and closed LLMs in one table"],reset:["最初の状態に戻す","Reset"],
  count:[n=>`${n} モデル`,n=>`${n} models`],open:["オープン","Open"],closed:["クローズド","Closed"],
  allOpen:["オープン全部","All open"],allClosed:["クローズド全部","All closed"],all:["すべて","All"],
  plus:["＋"," + "],more:[n=>` ほか${n}`,n=>` and ${n} more`],sep:["、",", "],
@@ -277,6 +289,7 @@ const T={
  labs:["主な開発元","Main developers"],labsRest:["ほかの開発元","Other developers"],labsHit:["見つかった開発元","Matching developers"],
  labQ:["開発元をさがす","Search developers"],labNo:["その名前の開発元はない。","No developer by that name."],
  rest:[n=>`ほか ${n} 社を出す`,n=>`Show ${n} more`],restHide:["ほかの開発元をたたむ","Show fewer"],none:["選択を全部外す","Clear all"],
+ picked:[n=>`この URL で指定した ${n} モデルを出している。`,n=>`Showing the ${n} models listed in this URL.`],unpick:["指定をやめて、開発元で選ぶ","Choose by developer instead"],
  unk:["非公開のモデルも残す","Keep models that do not disclose it"],
  unkHelp:["外すと、公開していない Claude や GPT は消える。","If unchecked, models such as Claude and GPT are hidden."],
  sizeHelp:["10B は100億パラメータ。ファイルの大きさは、4bit で約5GB、16bit で約20GB。","10B means 10 billion parameters: about 5 GB at 4-bit, 20 GB at 16-bit."],
@@ -328,6 +341,7 @@ const size=v=>v>=1000?num(v/1000,2)+"T":v>=100?num(v)+"B":num(v,1)+"B";
 const ctx=v=>v>=1e6?num(v/1e6,v%1e6>5e4&&v<9e6?1:0)+"M":num(Math.round(v/1000))+"K";
 const day=d=>lang=="ja"?d.replaceAll("-","/"):d, star=m=>m.psrc=="median"?"*":"";
 
+// m: 開発元の代わりに、モデルを名指しで選ぶ（?m=ID,ID）。ほかの絞り込みはそのまま効く
 // 列。e: 点ではないが設定ごとの値がある、g: まとまり、d: 最初から出す、s: 高いほど良い点（1位を太字にする）、asc: 最初は小さい順
 // まとまりの見出しの「?」。名前だけでは分からない列（全体・入力など）があるときだけ、まとまりの行を出す
 const GQ={arena:"lmarena",price:"price",bugs:"bughunt"};
@@ -358,8 +372,8 @@ const COLS=[
 const SIZES=[["s",["10B 未満","Under 10B"],0,10],["m",["10B〜40B","10B–40B"],10,40],["l",["40B〜150B","40B–150B"],40,150],["xl",["150B 以上","150B and up"],150,1e9]];
 const SINCE=[["",T.all],["2026",["2026年から","Since 2026"]],["6m",["直近6か月","Last 6 months"]],["3m",["直近3か月","Last 3 months"]]];
 const PRICE=["","1","5","15"];
-const DEF={v:["anthropic"],w:["open"],size:[],unk:"1",since:"2026",price:"",q:"",cols:COLS.filter(c=>c.d).map(c=>c.k),sort:"eci",detail:[],x:""};
-const LISTS=["v","w","size","cols","detail"], clone=o=>JSON.parse(JSON.stringify(o));
+const DEF={m:[],v:["anthropic"],w:["open"],size:[],unk:"1",since:"2026",price:"",q:"",cols:COLS.filter(c=>c.d).map(c=>c.k),sort:"eci",detail:[],x:""};
+const LISTS=["m","v","w","size","cols","detail"], clone=o=>JSON.parse(JSON.stringify(o));
 let S, langSet=false;
 
 function read(){
@@ -373,6 +387,8 @@ function write(){
   const o=langSet?["lang="+lang]:[];
   for(const k in DEF){const a=String(S[k]); if(a!==String(DEF[k])) o.push(k+"="+encodeURIComponent(a).replaceAll("%2C",",").replaceAll("%2F","/"))}
   history.replaceState(null,"",location.pathname+(o.length?"?"+o.join("&"):""));
+  const own=["m","v","w"].some(k=>String(S[k])!==String(DEF[k])), who=own&&(S.m.length||S.v.length||S.w.length)?$("[data-pop=who] b").textContent:"";
+  $("#share").href="https://x.com/intent/post?"+new URLSearchParams({text:L(T.title)+(who?": "+who:" - "+L(T.shareText)),url:location.href});
 }
 function cutoff(){
   if(!/^\d+m$/.test(S.since)) return S.since;
@@ -381,7 +397,7 @@ function cutoff(){
 function filtered(){
   const from=cutoff(), q=S.q.trim().toLowerCase(), any=S.v.length||S.w.length, bands=SIZES.filter(b=>S.size.includes(b[0]));
   return DATA.models.filter(m=>
-    (!any||S.v.includes(m.lab)||S.w.includes(m.open?"open":"closed"))
+    (S.m.length?S.m.includes(m.id):!any||S.v.includes(m.lab)||S.w.includes(m.open?"open":"closed"))
     &&(!from||(m.date||"")>=from)
     &&(!q||(m.name+" "+m.id+" "+DATA.labs[m.lab]).toLowerCase().includes(q))
     &&(!bands.length||(m.size==null?S.unk=="1":bands.some(b=>m.size>=b[2]&&m.size<b[3])))
@@ -461,7 +477,7 @@ document.addEventListener("pointerover",e=>{
 document.addEventListener("focusin",e=>{if(e.target.matches("[data-q]:focus-visible")) tip(e.target); else if(tipFor&&!e.target.closest("#tip")&&e.target!=tipFor) untip()});
 function labels(){
   const set=(k,t)=>$(`[data-pop=${k}] b`).textContent=t;
-  const who=[...S.v.map(v=>DATA.labs[v]||v),...(S.w.includes("open")?[L(T.allOpen)]:[]),...(S.w.includes("closed")?[L(T.allClosed)]:[])], j=a=>a.join(L(T.plus));
+  const who=S.m.length?S.m.map(i=>DATA.models.find(m=>m.id==i)?.name).filter(Boolean):[...S.v.map(v=>DATA.labs[v]||v),...(S.w.includes("open")?[L(T.allOpen)]:[]),...(S.w.includes("closed")?[L(T.allClosed)]:[])], j=a=>a.join(L(S.m.length?T.sep:T.plus));
   set("who",!who.length?L(T.all):who.length>3?j(who.slice(0,2))+L(T.more)(who.length-2):j(who));
   set("size",S.size.length?SIZES.filter(b=>S.size.includes(b[0])).map(b=>L(b[1])).join(L(T.sep)):L(T.all));
   set("since",L((SINCE.find(x=>x[0]==S.since)||[0,L(T.from)(S.since)])[1]));
@@ -489,6 +505,7 @@ const mainLabs=()=>{
 const box=(n,v,on,t,em,type="checkbox")=>`<label><input type="${type}" name="${n}" value="${esc(v)}"${on?" checked":""}><span>${t}</span>${em!=null?`<em>${em}</em>`:""}</label>`;
 const POP={
   who(){
+    if(S.m.length) return `<p>${L(T.picked)(DATA.models.filter(m=>S.m.includes(m.id)).length)}</p><button class="btn" data-act="unpick">${L(T.unpick)}</button>`;
     const from=cutoff(), ms=DATA.models.filter(m=>!from||(m.date||"")>=from), n={}; ms.forEach(m=>n[m.lab]=(n[m.lab]||0)+1);
     const name=(a,b)=>DATA.labs[a].localeCompare(DATA.labs[b]), q=labQ.trim().toLowerCase();
     const head=[...MAIN,...S.v.filter(v=>DATA.labs[v]&&!MAIN.includes(v)).sort(name)], rest=Object.keys(n).filter(l=>!head.includes(l)).sort(name);
@@ -533,7 +550,7 @@ document.addEventListener("click",e=>{
   if(s){const k=s.dataset.s,c=COLS.find(c=>c.k==k),asc=k=="name"||!!(c&&c.asc),[ck,cd]=S.sort.split("."),cur=cd?cd=="asc":asc;
     S.sort=ck!=k?k:cur==asc?k+(asc?".desc":".asc"):k; render(); $(`[data-s="${k}"]`)?.focus({preventScroll:true}); return}
   const a=e.target.closest("[data-act]");
-  if(a){({more(){labAll=!labAll},none(){S.v=[];S.w=[]},all(){S.cols=COLS.map(c=>c.k);S.x=""},def(){S.cols=[...DEF.cols];S.x=""}})[a.dataset.act](); render(); if(openPop){show(openPop,1); $(`#pop [data-act=${a.dataset.act}]`)?.focus({preventScroll:true})} return}
+  if(a){({more(){labAll=!labAll},none(){S.v=[];S.w=[]},unpick(){S.m=[]},all(){S.cols=COLS.map(c=>c.k);S.x=""},def(){S.cols=[...DEF.cols];S.x=""}})[a.dataset.act](); render(); if(openPop){show(openPop,1); ($(`#pop [data-act=${a.dataset.act}]`)||$("#pop input"))?.focus({preventScroll:true})} return}
   if(openPop&&!e.target.closest("#pop")) hide();
 });
 document.addEventListener("change",e=>{

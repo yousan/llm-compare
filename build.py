@@ -340,6 +340,7 @@ def page():
     (DIST / "licenses").mkdir(exist_ok=True)
     for f in (ROOT / "licenses").glob("*.txt"):
         (DIST / "licenses" / f.name).write_text(f.read_text())
+    (DIST / "ogp.png").write_bytes((ROOT / "ogp.png").read_bytes())
     tips = json.dumps({t["id"]: [t["n"], t["s"]] for t in TERMS}, ensure_ascii=False, separators=(",", ":"))
     (DIST / "index.html").write_text((ROOT / "template.html").read_text().replace("/*TERMS*/null", tips))
     guide()
