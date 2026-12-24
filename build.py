@@ -199,8 +199,10 @@ def collect():
         if name in aliases:
             return aliases[name]
         for hit in (ex_ix.get(exact(name)), lo_ix.get(loose(name))):
-            if hit and len(hit) == 1:
-                return next(iter(hit))
+            # 「(latest)」は日付つきの同じモデルの別名なので、両方当たったら日付つきのほうを選ぶ
+            hit = [i for i in hit or () if not out[i]["name"].endswith("(latest)")] or list(hit or ())
+            if len(hit) == 1:
+                return hit[0]
         unmatched.append({"src": src, "name": name, "date": date})
 
     eff = {}
@@ -292,9 +294,9 @@ def collect():
     # 同じモデルが2つの ID で載っていることがある。値の多いほうに寄せる
     same = {}
     for mid, m in out.items():
-        same.setdefault((m["lab"], m["name"], m["date"]), []).append(mid)
+        same.setdefault((m["lab"], m["name"].removesuffix(" (latest)"), m["date"]), []).append(mid)
     for ids in same.values():
-        ids.sort(key=lambda i: (-sum(v is not None for v in out[i].values()), i))
+        ids.sort(key=lambda i: (out[i]["name"].endswith("(latest)"), -sum(v is not None for v in out[i].values()), i))
         for i in ids[1:]:
             for k, v in out.pop(i).items():
                 if out[ids[0]].get(k) is None:
