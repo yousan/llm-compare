@@ -105,7 +105,7 @@ td.lic{max-width:102px;overflow:hidden;text-overflow:ellipsis}
 .empty{padding:56px 20px;text-align:center}
 .empty p{margin:0 0 14px}
 
-.pop{position:fixed;z-index:20;background:#fff;border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.13);padding:14px;overflow:auto;max-height:min(560px,70dvh)}
+.pop{position:absolute;overscroll-behavior:contain;z-index:20;background:#fff;border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.13);padding:14px;overflow:auto;max-height:min(560px,70dvh)}
 .pop[hidden]{display:none}
 .pop h2{font:500 13px/1.4 var(--sans);margin:14px 0 4px;color:var(--sub)}
 .pop h2:first-child{margin-top:0}
@@ -121,6 +121,7 @@ td.lic{max-width:102px;overflow:hidden;text-overflow:ellipsis}
 .pop .two{display:grid;grid-template-columns:repeat(2,minmax(190px,1fr));gap:0 14px}
 .pop .foot{display:flex;gap:8px;position:sticky;bottom:-14px;background:#fff;padding:10px 0 14px;margin-bottom:-14px;border-top:1px solid var(--line)}
 .pop .foot .btn{height:32px;font-size:13px}
+.pop .foot .end{margin-left:auto}
 
 footer{padding:22px 0 48px;font-size:13px;color:var(--sub)}
 footer h2{font:500 13px/1.4 var(--sans);color:var(--ink);margin:0 0 4px}
@@ -150,7 +151,7 @@ footer ul{margin:0;padding-left:1.2em}
   th,td{padding:0 6px}
   tr.c .sort{padding:0 6px;font-size:12px}
   .nm span{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-  .pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;max-height:76dvh;border-radius:12px 12px 0 0;border-width:1px 0 0}
+  .pop{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;max-height:76dvh;border-radius:12px 12px 0 0;border-width:1px 0 0}
   .pop label{min-height:42px}
   .pop .two{grid-template-columns:1fr 1fr;gap:0 6px}
   .pop .two small{display:none}
@@ -287,9 +288,9 @@ const T={
  empty:["条件に合うモデルがない。公開日かパラメータ数の条件をゆるめると出てくる。","No models match. Try a wider release date or parameter range."],
  whoHelp:["チェックしたもののどれかに当てはまるモデルを出す。何も選ばなければ全部。","Shows models that match any checked item. With nothing checked, all models are shown."],
  labs:["主な開発元","Main developers"],labsRest:["ほかの開発元","Other developers"],labsHit:["見つかった開発元","Matching developers"],
- labQ:["開発元をさがす","Search developers"],labNo:["その名前の開発元はない。","No developer by that name."],
+ labQ:["モデルか開発元をさがす","Search models or developers"],labNo:["その名前のモデルや開発元はない。","No model or developer by that name."],
  rest:[n=>`ほか ${n} 社を出す`,n=>`Show ${n} more`],restHide:["ほかの開発元をたたむ","Show fewer"],none:["選択を全部外す","Clear all"],
- picked:[n=>`この URL で指定した ${n} モデルを出している。`,n=>`Showing the ${n} models listed in this URL.`],unpick:["指定をやめて、開発元で選ぶ","Choose by developer instead"],
+ close:["閉じる","Close"],picks:["選んだモデル","Selected models"],modelsHit:["見つかったモデル","Matching models"],hitMore:[n=>`ほか ${n} 件。続けて入力すると絞れる。`,n=>`${n} more. Keep typing to narrow down.`],
  unk:["非公開のモデルも残す","Keep models that do not disclose it"],
  unkHelp:["外すと、公開していない Claude や GPT は消える。","If unchecked, models such as Claude and GPT are hidden."],
  sizeHelp:["10B は100億パラメータ。ファイルの大きさは、4bit で約5GB、16bit で約20GB。","10B means 10 billion parameters: about 5 GB at 4-bit, 20 GB at 16-bit."],
@@ -342,7 +343,7 @@ const gb=v=>v>=1000?num(v/1000,2)+"TB":v>=100?num(v)+"GB":num(v,1)+"GB";
 const ctx=v=>v>=1e6?num(v/1e6,v%1e6>5e4&&v<9e6?1:0)+"M":num(Math.round(v/1000))+"K";
 const day=d=>lang=="ja"?d.replaceAll("-","/"):d, star=m=>m.psrc=="median"?"*":"";
 
-// m: 開発元の代わりに、モデルを名指しで選ぶ（?m=ID,ID）。ほかの絞り込みはそのまま効く
+// m: 名指しで選んだモデル（?m=ID,ID）。m があるときは、v と w は書いていなければ空とみなす
 // 列。e: 点ではないが設定ごとの値がある、g: まとまり、d: 最初から出す、s: 高いほど良い点（1位を太字にする）、asc: 最初は小さい順
 // まとまりの見出しの「?」。名前だけでは分からない列（全体・入力など）があるときだけ、まとまりの行を出す
 const GQ={arena:"lmarena",price:"price",bugs:"bughunt"};
@@ -380,13 +381,14 @@ let S, langSet=false;
 function read(){
   const p=new URLSearchParams(location.search); S=clone(DEF);
   for(const k in DEF) if(p.has(k)) S[k]=LISTS.includes(k)?p.get(k).split(",").filter(Boolean):p.get(k);
+  if(S.m.length) for(const k of ["v","w"]) if(!p.has(k)) S[k]=[];
   S.cols=COLS.map(c=>c.k).filter(k=>S.cols.includes(k));
   langSet=["ja","en"].includes(p.get("lang"));
   lang=langSet?p.get("lang"):(navigator.language||"").startsWith("ja")?"ja":"en";
 }
 function write(){
   const o=langSet?["lang="+lang]:[];
-  for(const k in DEF){const a=String(S[k]); if(a!==String(DEF[k])) o.push(k+"="+encodeURIComponent(a).replaceAll("%2C",",").replaceAll("%2F","/"))}
+  for(const k in DEF){const a=String(S[k]); if(a!==(S.m.length&&(k=="v"||k=="w")?"":String(DEF[k]))) o.push(k+"="+encodeURIComponent(a).replaceAll("%2C",",").replaceAll("%2F","/"))}
   history.replaceState(null,"",location.pathname+(o.length?"?"+o.join("&"):""));
   const own=["m","v","w"].some(k=>String(S[k])!==String(DEF[k])), who=own&&(S.m.length||S.v.length||S.w.length)?$("[data-pop=who] b").textContent:"";
   $("#share").href="https://x.com/intent/post?"+new URLSearchParams({text:L(T.title)+(who?": "+who:" - "+L(T.shareText)),url:location.href});
@@ -396,9 +398,9 @@ function cutoff(){
   const d=new Date(DATA.built); d.setMonth(d.getMonth()-parseInt(S.since)); return d.toISOString().slice(0,10);
 }
 function filtered(){
-  const from=cutoff(), q=S.q.trim().toLowerCase(), any=S.v.length||S.w.length, bands=SIZES.filter(b=>S.size.includes(b[0]));
+  const from=cutoff(), q=S.q.trim().toLowerCase(), any=S.m.length||S.v.length||S.w.length, bands=SIZES.filter(b=>S.size.includes(b[0]));
   return DATA.models.filter(m=>
-    (S.m.length?S.m.includes(m.id):!any||S.v.includes(m.lab)||S.w.includes(m.open?"open":"closed"))
+    (!any||S.m.includes(m.id)||S.v.includes(m.lab)||S.w.includes(m.open?"open":"closed"))
     &&(!from||(m.date||"")>=from)
     &&(!q||(m.name+" "+m.id+" "+DATA.labs[m.lab]).toLowerCase().includes(q))
     &&(!bands.length||(m.size==null?S.unk=="1":bands.some(b=>m.size>=b[2]&&m.size<b[3])))
@@ -478,7 +480,7 @@ document.addEventListener("pointerover",e=>{
 document.addEventListener("focusin",e=>{if(e.target.matches("[data-q]:focus-visible")) tip(e.target); else if(tipFor&&!e.target.closest("#tip")&&e.target!=tipFor) untip()});
 function labels(){
   const set=(k,t)=>$(`[data-pop=${k}] b`).textContent=t;
-  const who=S.m.length?S.m.map(i=>DATA.models.find(m=>m.id==i)?.name).filter(Boolean):[...S.v.map(v=>DATA.labs[v]||v),...(S.w.includes("open")?[L(T.allOpen)]:[]),...(S.w.includes("closed")?[L(T.allClosed)]:[])], j=a=>a.join(L(S.m.length?T.sep:T.plus));
+  const who=[...S.m.map(i=>DATA.models.find(m=>m.id==i)?.name).filter(Boolean),...S.v.map(v=>DATA.labs[v]||v),...(S.w.includes("open")?[L(T.allOpen)]:[]),...(S.w.includes("closed")?[L(T.allClosed)]:[])], j=a=>a.join(L(S.m.length?T.sep:T.plus));
   set("who",!who.length?L(T.all):who.length>3?j(who.slice(0,2))+L(T.more)(who.length-2):j(who));
   set("size",S.size.length?SIZES.filter(b=>S.size.includes(b[0])).map(b=>L(b[1])).join(L(T.sep)):L(T.all));
   set("since",L((SINCE.find(x=>x[0]==S.since)||[0,L(T.from)(S.since)])[1]));
@@ -495,7 +497,7 @@ function applyLang(){
 }
 
 // 絞り込みの小窓
-let openPop=null, labQ="", labAll=false;
+let openPop=null, labQ="", labAll=false, picks=[];   // picks: 小窓に並べるモデル。チェックを外しても、閉じるまでは残す
 // 主な開発元: 直近1年に出したモデルのうち、点のあるものが多い順に12社。並びは総合スコア順
 const mainLabs=()=>{
   const d=new Date(DATA.built); d.setFullYear(d.getFullYear()-1);
@@ -506,24 +508,29 @@ const mainLabs=()=>{
 const box=(n,v,on,t,em,type="checkbox")=>`<label><input type="${type}" name="${n}" value="${esc(v)}"${on?" checked":""}><span>${t}</span>${em!=null?`<em>${em}</em>`:""}</label>`;
 const POP={
   who(){
-    if(S.m.length) return `<p>${L(T.picked)(DATA.models.filter(m=>S.m.includes(m.id)).length)}</p><button class="btn" data-act="unpick">${L(T.unpick)}</button>`;
     const from=cutoff(), ms=DATA.models.filter(m=>!from||(m.date||"")>=from), n={}; ms.forEach(m=>n[m.lab]=(n[m.lab]||0)+1);
     const name=(a,b)=>DATA.labs[a].localeCompare(DATA.labs[b]), q=labQ.trim().toLowerCase();
     const head=[...MAIN,...S.v.filter(v=>DATA.labs[v]&&!MAIN.includes(v)).sort(name)], rest=Object.keys(n).filter(l=>!head.includes(l)).sort(name);
     const list=ls=>`<div class="two">`+ls.map(l=>box("v",l,S.v.includes(l),`<span style="display:flex;gap:8px;align-items:center">${logo(l)}${esc(DATA.labs[l])}</span>`,n[l]||0)).join("")+`</div>`;
     const hit=q&&[...head,...rest].filter(l=>(DATA.labs[l]+" "+l).toLowerCase().includes(q));
-    return `<p>${L(T.whoHelp)}</p>`
-      +box("w","open",S.w.includes("open"),L(T.allOpen),ms.filter(m=>m.open).length)+box("w","closed",S.w.includes("closed"),L(T.allClosed),ms.filter(m=>!m.open).length)
-      +`<hr><input type="search" id="labq" value="${esc(labQ)}" placeholder="${L(T.labQ)}" aria-label="${L(T.labQ)}">`
-      +(q?`<h2>${L(T.labsHit)}</h2>`+(hit.length?list(hit):`<p>${L(T.labNo)}</p>`)
-        :`<h2>${L(T.labs)}</h2>`+list(head)+(labAll?`<h2>${L(T.labsRest)}</h2>`+list(rest):"")+`<button class="link more" data-act="more" aria-expanded="${labAll}">${labAll?L(T.restHide):L(T.rest)(rest.length)}</button>`)
-      +`<div class="foot"><button class="btn" data-act="none">${L(T.none)}</button></div>`;
+    const mod=(m,em)=>box("m",m.id,S.m.includes(m.id),`<span style="display:flex;gap:8px;align-items:center">${logo(m.lab)}${esc(m.name)}</span>`,em);
+    const mh=q&&DATA.models.filter(m=>(m.name+" "+m.id.split("/")[1]).toLowerCase().includes(q)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    const own=picks.map(i=>DATA.models.find(m=>m.id==i)).filter(Boolean);
+    // さがす欄を一番上に。入力があるあいだは、見つかったものだけを出す
+    return `<p>${L(T.whoHelp)}</p><input type="search" id="labq" value="${esc(labQ)}" placeholder="${L(T.labQ)}" aria-label="${L(T.labQ)}">`
+      +(q?(hit.length?`<h2>${L(T.labsHit)}</h2>`+list(hit):"")
+          +(mh.length?`<h2>${L(T.modelsHit)}</h2>`+mh.slice(0,30).map(m=>mod(m,m.date?day(m.date).slice(0,7):"")).join("")+(mh.length>30?`<p style="margin:6px">${L(T.hitMore)(mh.length-30)}</p>`:""):"")
+          +(hit.length||mh.length?"":`<p>${L(T.labNo)}</p>`)
+        :(own.length?`<h2>${L(T.picks)}</h2><div class="two">${own.map(m=>mod(m)).join("")}</div><hr>`:"")
+          +box("w","open",S.w.includes("open"),L(T.allOpen),ms.filter(m=>m.open).length)+box("w","closed",S.w.includes("closed"),L(T.allClosed),ms.filter(m=>!m.open).length)
+          +`<h2>${L(T.labs)}</h2>`+list(head)+(labAll?`<h2>${L(T.labsRest)}</h2>`+list(rest):"")+`<button class="link more" data-act="more" aria-expanded="${labAll}">${labAll?L(T.restHide):L(T.rest)(rest.length)}</button>`)
+      +`<div class="foot"><button class="btn" data-act="none">${L(T.none)}</button><button class="btn end" data-act="close">${L(T.close)}</button></div>`;
   },
   size:()=>`<p style="max-width:22em">${L(T.sizeHelp)}</p>`+SIZES.map(b=>box("size",b[0],S.size.includes(b[0]),L(b[1]))).join("")+`<hr>`+box("unk","1",S.unk=="1",L(T.unk))+`<p style="margin:6px 6px 0;max-width:20em">${L(T.unkHelp)}</p>`,
   since:()=>SINCE.map(x=>box("since",x[0],S.since==x[0],L(x[1]),null,"radio")).join(""),
   price:()=>PRICE.map(x=>box("price",x,S.price==x,x?L(T.under)(x):L(T.all),null,"radio")).join("")+`<p style="margin:6px 6px 0;max-width:18em">${L(T.priceHelp)}</p>`,
   cols:()=>Object.entries(G).map(([g,t])=>`<h2>${L(t)}</h2><div class="two">`+COLS.filter(c=>c.g==g).map(c=>box("cols",c.k,S.cols.includes(c.k),L(c.t)+(c.u?` <small>${L(c.u)}</small>`:""))).join("")+`</div>`).join("")
-    +`<div class="foot"><button class="btn" data-act="all">${L(T.colAll)}</button><button class="btn" data-act="def">${L(T.colDef)}</button></div>`,
+    +`<div class="foot"><button class="btn" data-act="all">${L(T.colAll)}</button><button class="btn" data-act="def">${L(T.colDef)}</button><button class="btn end" data-act="close">${L(T.close)}</button></div>`,
 };
 const WIDTH={who:500,cols:500,size:290,since:200,price:250};
 function show(k,keep){
@@ -531,7 +538,7 @@ function show(k,keep){
   document.querySelectorAll("[data-pop]").forEach(x=>x.setAttribute("aria-expanded",x==b));
   p.innerHTML=POP[k](); p.hidden=false; openPop=k;
   const r=b.getBoundingClientRect(), w=Math.min(WIDTH[k],innerWidth-24);
-  p.style.width=w+"px"; p.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+"px"; p.style.top=r.bottom+6+"px";
+  p.style.width=w+"px"; p.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+"px"; p.style.top=r.bottom+6+scrollY+"px";
   p.style.maxHeight=innerWidth>720?Math.max(260,Math.min(600,innerHeight-r.bottom-20))+"px":"";
   p.scrollTop=y;
 }
@@ -543,7 +550,7 @@ document.addEventListener("click",e=>{
   const tq=e.target.closest("[data-q],[data-i]");
   if(tq){hide(); if(tq==tipFor&&tipPin) untip(); else{tip(tq,1); if(!e.detail) $("#tip a")?.focus()} return}
   if(!e.target.closest("#tip")) untip();
-  const b=e.target.closest("[data-pop]"); if(b){labQ=""; labAll=false; return openPop==b.dataset.pop?hide():show(b.dataset.pop)}
+  const b=e.target.closest("[data-pop]"); if(b){labQ=""; labAll=false; picks=[...S.m]; return openPop==b.dataset.pop?hide():show(b.dataset.pop)}
   const g=e.target.closest("[data-lang]"); if(g){lang=g.dataset.lang; langSet=true; hide(); applyLang(); render(1); return}
   const n=e.target.closest("[data-m]");
   if(n&&!openPop){const id=n.dataset.m; S.detail=S.detail.includes(id)?S.detail.filter(x=>x!=id):[...S.detail,id]; render(1); $(`[data-m="${CSS.escape(id)}"]`)?.focus({preventScroll:true}); return}
@@ -551,7 +558,8 @@ document.addEventListener("click",e=>{
   if(s){const k=s.dataset.s,c=COLS.find(c=>c.k==k),asc=k=="name"||!!(c&&c.asc),[ck,cd]=S.sort.split("."),cur=cd?cd=="asc":asc;
     S.sort=ck!=k?k:cur==asc?k+(asc?".desc":".asc"):k; render(); $(`[data-s="${k}"]`)?.focus({preventScroll:true}); return}
   const a=e.target.closest("[data-act]");
-  if(a){({more(){labAll=!labAll},none(){S.v=[];S.w=[]},unpick(){S.m=[]},all(){S.cols=COLS.map(c=>c.k);S.x=""},def(){S.cols=[...DEF.cols];S.x=""}})[a.dataset.act](); render(); if(openPop){show(openPop,1); ($(`#pop [data-act=${a.dataset.act}]`)||$("#pop input"))?.focus({preventScroll:true})} return}
+  if(a?.dataset.act=="close") return hide(true);
+  if(a){({more(){labAll=!labAll},none(){S.m=[];S.v=[];S.w=[]},all(){S.cols=COLS.map(c=>c.k);S.x=""},def(){S.cols=[...DEF.cols];S.x=""}})[a.dataset.act](); render(); if(openPop){show(openPop,1); $(`#pop [data-act=${a.dataset.act}]`)?.focus({preventScroll:true})} return}
   if(openPop&&!e.target.closest("#pop")) hide();
 });
 document.addEventListener("change",e=>{
@@ -559,6 +567,10 @@ document.addEventListener("change",e=>{
   if(type=="radio") S[n]=v; else if(n=="unk") S.unk=on?"1":"0";
   else if(n=="cols"){S.cols=COLS.map(c=>c.k).filter(k=>k==v?on:S.cols.includes(k)); S.x=""}
   else S[n]=on?[...S[n],v]:S[n].filter(x=>x!=v);
+  if(n=="m"&&on){
+    if(!picks.includes(v)) picks.push(v);
+    if((DATA.models.find(m=>m.id==v).date||"")<cutoff()) S.since="";   // 選んだのに公開日の条件で隠れるのを防ぐ
+  }
   render();
 });
 document.addEventListener("input",e=>{
@@ -571,7 +583,7 @@ document.addEventListener("keydown",e=>{if(e.key=="Escape"){if(tipFor) untip($("
 addEventListener("resize",()=>{fit(); untip(); if(openPop&&innerWidth>720) show(openPop,1)});
 $("#sx").onchange=e=>{S.x=e.target.checked?"1":"0"; fit(); write()};
 $("#scroll").addEventListener("scroll",()=>untip(),{passive:true});
-addEventListener("scroll",()=>{untip(); if(openPop&&innerWidth>720) hide()},{passive:true});
+addEventListener("scroll",()=>untip(),{passive:true});
 $("#q").addEventListener("input",e=>{S.q=e.target.value; render()});
 $("#reset").onclick=reset;
 $("#copy").onclick=async e=>{

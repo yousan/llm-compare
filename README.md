@@ -4,7 +4,7 @@
 
 オープンウェイトとクローズドの LLM を、1つの表で見比べるページ。絞り込み・列・並び順は URL に残るので、そのまま人に渡せる。日本語と英語を切り替えられる。
 
-モデルを名指しで並べたいときは `?m=anthropic/claude-opus-5-6,alibaba/qwen4-35b-a3b` のように、`data.json` の `id` を `,` でつなぐ。公開日の絞り込みも効くので、古いモデルを入れるときは `&since=` を付ける。
+モデルを名指しで並べたいときは、「モデル」の小窓で名前をさがしてチェックする。URL を直に書くなら `?m=anthropic/claude-opus-5-6,alibaba/qwen4-35b-a3b` のように、`data.json` の `id` を `,` でつなぐ。最初の公開日の条件は2026年からなので、それより古いモデルを入れるときは `&since=` も付ける。
 
 *A single table for comparing open-weight and closed LLMs. See [Sources](#出典--sources) for data credits.*
 
