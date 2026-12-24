@@ -60,7 +60,7 @@ SOURCES = [
      "credit": "OpenRouter (openrouter.ai)", "fields": ["cost", "cday"]},
     {"name": "Bug Hunt Bench", "url": "https://bughunt.productcompass.pm/", "license": "MIT", "license_url": "https://github.com/phuryn/bug-hunt-bench#author-and-license",
      "credit": "Pawel Huryn", "fields": ["bug", "bcost"]},
-    {"name": "Hugging Face", "url": "https://huggingface.co/", "credit": "each model's page (hf)", "fields": ["size", "lic"]},
+    {"name": "Hugging Face", "url": "https://huggingface.co/", "credit": "each model's page (hf)", "fields": ["size", "gb", "lic"]},
 ]
 CHANGES = "Model names were matched across sources, scores were rounded, and the best score across effort settings is shown for each model."
 # 作業1件の費用。日ごとの版が置いてあり、どれが最新かは manifest に書いてある
@@ -154,16 +154,25 @@ def collect():
     # サイズは Hugging Face の safetensors から。一度取れたら変わらないので、前の値があればそれを使う
     def params(m):
         o = old.get(m["id"], {})
-        if o.get("hf") == m["hf"] and o.get("size"):
-            m["size"] = o["size"]
+        if o.get("hf") == m["hf"] and o.get("size") and o.get("gb"):
+            m["size"], m["gb"] = o["size"], o["gb"]
             m["lic"] = m["lic"] or o.get("lic")
             return
         try:
-            d = json.loads(fetch("https://huggingface.co/api/models/" + urllib.parse.quote(m["hf"]),
+            d = json.loads(fetch("https://huggingface.co/api/models/" + urllib.parse.quote(m["hf"]) + "?blobs=true",
                                  "hf/" + m["hf"].replace("/", "__") + ".json"))
         except Exception:
+            # 回数の制限などで取れなかったら、前の値を残す
+            if o.get("hf") == m["hf"]:
+                m.update({k: o[k] for k in ("size", "gb") if o.get(k)})
+                m["lic"] = m["lic"] or o.get("lic")
             return
-        t = (d.get("safetensors") or {}).get("total")
+        st = d.get("safetensors") or {}
+        t = st.get("total")
+        # 公式の重みのファイルの合計。合計が書かれていないモデルは、一番上に置かれたファイルを足す
+        gb = st.get("totalFileSize") or sum(f.get("size") or 0 for f in d.get("siblings", []) if re.fullmatch(r"[^/]+\.safetensors", f["rfilename"]))
+        if gb > 1e8:
+            m["gb"] = round(gb / 1e9, 1)
         n = re.search(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)B(?![A-Za-z0-9])", m["hf"])
         if t and t > 1e8:  # 桁が違う小さな値は、数え間違い
             m["size"] = round(t / 1e9, 1)
@@ -292,7 +301,7 @@ def collect():
                     out[ids[0]][k] = v
 
     # 出典の形が変わって値がごっそり消えたときは、書き出さずに止める
-    for k in ["eci", *ARENA.values(), *BENCH, "size", "pout", "cost", "bug"]:
+    for k in ["eci", *ARENA.values(), *BENCH, "size", "gb", "pout", "cost", "bug"]:
         a, b = sum(m.get(k) is not None for m in old.values()), sum(m.get(k) is not None for m in out.values())
         if b < a * .8:
             sys.exit(f"{k} のあるモデルが {a} から {b} に減った。出典を確かめる")
@@ -322,7 +331,7 @@ def collect():
     ms = data["models"]
     y = [m for m in ms if m.get("date", "") >= "2026"]
     print("models", len(ms), "2026:", len(y), "open", sum(m["open"] for m in y))
-    for k in ["eci", *ARENA.values(), *BENCH, "size", "lic", "pout", "cost", "bug", "ctx"]:
+    for k in ["eci", *ARENA.values(), *BENCH, "size", "gb", "lic", "pout", "cost", "bug", "ctx"]:
         print(f"  {k:9} all {sum(k in m for m in ms):4}  2026 {sum(k in m for m in y):4}")
     print("with settings", sum("eff" in m for m in ms), "2026:", sum("eff" in m for m in y))
     print("unmatched", len({(u['src'].split(':')[0], u['name']) for u in unmatched}))

@@ -95,6 +95,7 @@ i.logo{display:inline-grid;place-items:center;border:1px solid #b9bcc2;border-ra
 [aria-sort=descending] .t::after{content:" ↓"}
 [aria-sort=ascending] .t::after{content:" ↑"}
 .no{color:#b3b6bb}
+.gb{display:block;font-size:11px;line-height:1.3;color:var(--sub)}
 .top{font-weight:700}
 .w{display:inline-flex;align-items:center;gap:7px}
 .w::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid #000}
@@ -311,7 +312,7 @@ const FOOT=[`<div class="cols"><div><h2>表の見方</h2><ul>
  <li>投票の点: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">LMArena leaderboard dataset</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）</li>
  <li>1件の費用: <a href="https://openrouter.ai/benchmarks/tau2-bench-airline">OpenRouter, benchmark-leaderboard</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）</li>
  <li>バグ直し: <a href="https://bughunt.productcompass.pm/">Bug Hunt Bench</a>, Pawel Huryn（<a href="https://github.com/phuryn/bug-hunt-bench#author-and-license">MIT</a>）</li>
- <li>サイズ（パラメータ数）: <a href="https://huggingface.co/">Hugging Face</a> の各モデルのページ</li>
+ <li>サイズ（パラメータ数）と容量: <a href="https://huggingface.co/">Hugging Face</a> の各モデルのページ</li>
  <li>元のデータから変えた点: モデル名を出典の間でそろえ、点を丸め、設定ごとの点のうち一番高いものを選んだ</li>
  <li>ロゴと名前は、それぞれの会社の商標</li>
  <li>数値は毎日自動で集めている。間違いを見つけたら <a href="https://github.com/yousan/llm-compare/issues">GitHub の Issue</a> へ（<a href="https://github.com/yousan/llm-compare">コードとデータ</a>）</li></ul></div></div>`,
@@ -329,7 +330,7 @@ const FOOT=[`<div class="cols"><div><h2>表の見方</h2><ul>
  <li>Human votes: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">LMArena leaderboard dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
  <li>Cost per task: <a href="https://openrouter.ai/benchmarks/tau2-bench-airline">OpenRouter, benchmark-leaderboard</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
  <li>Bug fixing: <a href="https://bughunt.productcompass.pm/">Bug Hunt Bench</a>, Pawel Huryn (<a href="https://github.com/phuryn/bug-hunt-bench#author-and-license">MIT</a>)</li>
- <li>Size (parameters): each model’s page on <a href="https://huggingface.co/">Hugging Face</a></li>
+ <li>Size (parameters) and file size: each model’s page on <a href="https://huggingface.co/">Hugging Face</a></li>
  <li>Changes from the original data: model names were matched across sources, scores were rounded, and the best score across settings is shown</li>
  <li>Logos and names are trademarks of their owners</li>
  <li>The numbers are collected automatically every day. Found a mistake? Please <a href="https://github.com/yousan/llm-compare/issues">open an issue</a> (<a href="https://github.com/yousan/llm-compare">code and data</a>)</li></ul></div></div>`];
@@ -337,6 +338,7 @@ const FOOT=[`<div class="cols"><div><h2>表の見方</h2><ul>
 const num=(v,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>num(v,1)+"%", usd=v=>"$"+(v>=100?num(v):v>=.1||v===0?num(v,2):String(+v.toPrecision(2)));
 const size=v=>v>=1000?num(v/1000,2)+"T":v>=100?num(v)+"B":num(v,1)+"B";
+const gb=v=>v>=1000?num(v/1000,2)+"TB":v>=100?num(v)+"GB":num(v,1)+"GB";
 const ctx=v=>v>=1e6?num(v/1e6,v%1e6>5e4&&v<9e6?1:0)+"M":num(Math.round(v/1000))+"K";
 const day=d=>lang=="ja"?d.replaceAll("-","/"):d, star=m=>m.psrc=="median"?"*":"";
 
@@ -361,7 +363,7 @@ const COLS=[
  {k:"cost",g:"task",q:"cost",t:["1件の費用","Cost per task"],u:["窓口対応の作業","Support chat"],asc:1,f:m=>`<span title="${L(["測った日","Measured"])}: ${day(m.cday)}">${usd(m.cost)}</span>`},
  {k:"bug",g:"bugs",t:["直した数","Fixed"],u:["105個のうち","Out of 105"],s:1,f:m=>num(m.bug,1)},
  {k:"bcost",g:"bugs",t:["1回の費用","Cost per run"],asc:1,e:1,f:m=>usd(m.bcost)},
- {k:"size",g:"spec",q:"size",t:["サイズ","Size"],u:["パラメータ数","Parameters"],d:1,f:m=>size(m.size)},
+ {k:"size",g:"spec",q:"size",t:["サイズ","Size"],u:["パラメータ数・容量","Parameters, file size"],d:1,f:m=>(m.size==null?NO:size(m.size))+(m.gb==null?"":`<small class="gb">${gb(m.gb)}</small>`)},
  {k:"date",g:"spec",t:["公開日","Released"],d:1,f:m=>day(m.date)},
  {k:"ctx",g:"spec",q:"context",t:["コンテキスト","Context"],u:["トークン","Tokens"],f:m=>ctx(m.ctx)},
  {k:"lic",g:"spec",q:"license",t:["ライセンス","License"],l:1,asc:1,f:m=>`<span title="${esc(m.lic)}">${esc(m.lic)}</span>`},
@@ -429,7 +431,7 @@ function render(keep){
     const kind=(m.open?"op":"cl")+(row++%2?" z":"");
     const subs=(m.eff||[]).filter(e=>cs.some(c=>e[c.k]!=null)), can=subs.length>1, on=can&&S.detail.includes(m.id), nm=`${logo(m.lab)}<span>${esc(m.name)}</span>`, tip=esc(DATA.labs[m.lab]);
     h+=`<tr class="${kind}${on?" on":""}"><td class="name">${can?`<button class="nm" data-m="${esc(m.id)}" aria-expanded="${on}" title="${tip}">${nm}</button>`:`<div class="nm flat" title="${tip}">${nm}</div>`}</td>`;
-    cs.forEach((c,i)=>{const has=c.k=="open"||c.k=="link"||m[c.k]!=null, moved=on&&subs.some(e=>e[c.k]!=null);
+    cs.forEach((c,i)=>{const has=c.k=="open"||c.k=="link"||m[c.k]!=null||c.k=="size"&&m.gb!=null, moved=on&&subs.some(e=>e[c.k]!=null);
       h+=`<td class="${c.l?"l ":""}${c.q&&!c.l?"aq ":""}${c.k=="lic"||c.k=="link"||c.k=="open"?c.k+" ":""}${first(c,i)?"gs ":""}${c.s&&has&&!moved?"s ":""}${c.s&&has&&m[c.k]==top[c.k]?"top":""}">${moved?"":has?c.f(m):NO}</td>`});
     h+="</tr>";
     if(on) subs.forEach((e,j)=>{h+=`<tr class="sub ${kind}${j==subs.length-1?" end":""}"><td class="name">${esc(L(T.eff[e.e]??e.e))}</td>`+cs.map((c,i)=>`<td class="${c.q&&!c.l?"aq ":""}${first(c,i)?"gs ":""}${c.s&&e[c.k]!=null?"s ":""}${c.s&&e[c.k]!=null&&e[c.k]==top[c.k]?"top":""}">${(c.s&&c.k!="eci"||c.e)&&m[c.k]!=null?(e[c.k]!=null?c.f(e):NO):""}</td>`).join("")+"</tr>"});

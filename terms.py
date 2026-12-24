@@ -21,21 +21,27 @@ TERMS = [
     },
     {
         "id": "size",
-        "n": ["サイズ（パラメータ数）", "Size (parameters)"],
-        "s": ["重みに入っている数値の個数。10B は100億個。多いほど、動かすのに大きなメモリが要る。",
-              "How many numbers the weights contain. 10B is 10 billion. More parameters need more memory to run."],
+        "n": ["サイズ（パラメータ数と容量）", "Size (parameters and file size)"],
+        "s": ["上の B は重みに入っている数値の個数で、10B は100億個。下の GB は、開発元が配っている重みのファイルの大きさ。4bit に縮めた版なら、もっと小さいことが多い。",
+              "Top (B): how many numbers the weights contain; 10B is 10 billion. Bottom (GB): size of the weight files the developer publishes. 4-bit versions are often much smaller."],
         "b": ["""<p>B は10億、T は1兆。必要なメモリは「個数 × 1個を何ビットで持つか」でだいたい決まる。</p>
 <ul><li>16bit なら、10B で約20GB</li><li>4bit に縮めた版なら、10B で約5GB</li></ul>
 <p>実際に動かすときは、これに会話の長さに応じたメモリが加わる。</p>
+<h3>容量（GB）</h3>
+<p>開発元が Hugging Face で配っている重みのファイルの合計。1GB は10億バイト。どの形で配るかは開発元しだいなので、30B で約60GB のモデル（16bit）と、95B で約63GB のモデル（ほぼ4bit）が並ぶこともある。</p>
+<p>16bit で配られているモデルは、4bit に縮めた版だと3分の1前後になる。手元で動かすときは、こちらを使うことが多い。この表には、ほかの人が縮めた版の大きさは載せていない。</p>
 <h3>気をつけること</h3>
 <ul><li>一度に一部だけを使う作り（MoE）のモデルも、全部の個数を載せている。メモリは全部の分が要るが、計算の量は一度に使う分で決まる</li>
 <li>クローズドのモデルは個数を公開していないことが多く、「–」になる</li>
 <li>大きいほど良い点とは限らない。新しい小さなモデルが、古い大きなモデルを上回ることもある</li></ul>
 <h3>この表の数字</h3>
-<p>Hugging Face にある重みのファイルから数えた値。数えられないときは、モデル名に書かれた「27B」などを使っている。</p>""",
+<p>個数も Hugging Face にある重みのファイルから数えた値。数えられないときは、モデル名に書かれた「27B」などを使っている。</p>""",
               """<p>B is a billion and T is a trillion. The memory you need is roughly the number of parameters times the bits used for each.</p>
 <ul><li>At 16-bit, 10B is about 20 GB</li><li>Compressed to 4-bit, 10B is about 5 GB</li></ul>
 <p>Running the model takes extra memory on top of this, depending on the length of the conversation.</p>
+<h3>File size (GB)</h3>
+<p>The total of the weight files the developer publishes on Hugging Face. 1 GB is a billion bytes. Developers choose the format, so a 30B model at about 60 GB (16-bit) can sit next to a 95B model at about 63 GB (close to 4-bit).</p>
+<p>Models published at 16-bit shrink to around a third when compressed to 4-bit, which is what people often run on their own machines. The table does not include compressed versions made by others.</p>
 <h3>Keep in mind</h3>
 <ul><li>Some models use only part of their weights at a time (mixture of experts). The table shows the full count. Memory depends on the full count, while the amount of computation depends on the part in use</li>
 <li>Closed models often do not disclose the number, so they show “–”</li>

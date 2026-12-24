@@ -18,7 +18,7 @@
 | LMArena（全体・コーディング・日本語） | LMArena, [leaderboard-dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | 1件の費用 | OpenRouter, [benchmark-leaderboard](https://openrouter.ai/benchmarks/tau2-bench-airline)（τ²-bench の航空会社編） | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | バグ直し（直した数、1回の費用） | Pawel Huryn, [Bug Hunt Bench](https://bughunt.productcompass.pm/)（[GitHub](https://github.com/phuryn/bug-hunt-bench)）。Claude Code と Codex CLI の分だけ | [MIT](https://github.com/phuryn/bug-hunt-bench#author-and-license)（"MIT. Use anything; a link back is appreciated."） |
-| サイズ（パラメータ数）、一部のライセンス名 | [Hugging Face](https://huggingface.co/) の各モデルのページ | 各モデルのページに従う |
+| サイズ（パラメータ数）、容量（公式の重みのファイル）、一部のライセンス名 | [Hugging Face](https://huggingface.co/) の各モデルのページ | 各モデルのページに従う |
 
 元のデータから変えた点:
 
