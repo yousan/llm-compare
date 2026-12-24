@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} | {{site}}</title>
+<style>
+:root{--ink:#000;--sub:#6b6f76;--line:#e7e7e7;--hover:#f1f2f4;--sans:Inter,"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px}
+body{margin:0;color:var(--ink);font:16px/1.8 var(--sans);-webkit-text-size-adjust:100%}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:#b9bcc2}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.page{max-width:1040px;margin:0 auto;padding:0 28px 80px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:0 56px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;background:#f1f2f4;box-shadow:0 0 0 100vmax #f1f2f4;clip-path:inset(0 -100vmax);padding:22px 0;margin-bottom:28px}
+h1{font-size:26px;line-height:1.3;margin:0;margin-right:auto}
+header a{font-size:14px}
+nav{font-size:14px;line-height:1.5}
+nav ul{list-style:none;margin:0;padding:0;position:sticky;top:20px}
+nav a{display:block;padding:5px 8px;text-decoration:none;border-radius:4px}
+nav a:hover{background:var(--hover);text-decoration:underline}
+section{max-width:38em;padding-bottom:36px;margin-bottom:36px;border-bottom:1px solid var(--line)}
+section:last-child{border:0}
+section:target h2{box-shadow:inset 0 -.5em #e3e5e8}
+h2{font-size:21px;line-height:1.4;margin:0 0 10px;display:inline-block}
+h3{font-size:15px;margin:22px 0 4px}
+p{margin:0 0 12px;text-wrap:pretty;word-break:auto-phrase}
+.lead{font-weight:500}
+section ul{margin:0 0 12px;padding-left:1.3em}
+.more{font-size:14px;color:var(--sub);margin-top:18px}
+@media (max-width:760px){
+  .page{display:block;padding:0 16px 60px}
+  header{margin-bottom:16px}
+  h1{font-size:22px;flex-basis:100%}
+  nav ul{position:static;display:flex;flex-wrap:wrap;gap:0 4px;margin:0 -8px 28px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header><h1>{{title}}</h1><a id="back" href="{{home}}">{{back}}</a><a id="other" href="{{other}}" lang="{{otherlang}}">{{othername}}</a></header>
+<nav aria-label="{{title}}"><ul>
+{{toc}}
+</ul></nav>
+<main>
+{{body}}
+</main>
+</div>
+<script>
+// 表から来たときは、絞り込みを残したまま戻る
+const back=document.getElementById("back"), other=document.getElementById("other");
+const from=new URLSearchParams(location.search).get("from");
+if(from!=null){back.href="./"+(from?"?"+from:""); other.search="?from="+encodeURIComponent(from)}
+const keep=()=>other.hash=location.hash; keep(); addEventListener("hashchange",keep);
+</script>
+</body>
+</html>

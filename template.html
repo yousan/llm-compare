@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLMくらべ</title>
+<meta name="description" content="オープンとクローズドの LLM を、1つの表で見比べるページ。スコア、価格、サイズ、公開日、作業の費用。毎日自動で更新。">
+<meta property="og:title" content="LLMくらべ">
+<meta property="og:description" content="オープンとクローズドの LLM を、1つの表で見比べるページ。スコア、価格、サイズ、公開日、作業の費用。毎日自動で更新。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yousan.github.io/llm-compare/">
+<style>
+:root{
+  --ink:#000; --sub:#6b6f76; --line:#e7e7e7; --rule:#d9d9d9; --head:#f1f2f4; --hover:#f8f8f9; --bg:#fff;
+  --sans:Inter,"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 var(--sans);-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+p{text-wrap:pretty;word-break:auto-phrase}
+:focus-visible{outline:2px solid #000;outline-offset:2px}
+.wrap{padding:0 clamp(28px,3vw,64px)}
+header{background:var(--head);padding:28px 0 26px;margin-bottom:20px}
+h1{font:700 30px/1.25 var(--sans);letter-spacing:-.01em;margin:0 0 8px}
+header p{margin:0;max-width:64em}
+header .wrap{position:relative}
+.lang{position:absolute;right:clamp(28px,3vw,64px);top:4px;display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#fff}
+.lang button{all:unset;cursor:pointer;padding:5px 12px;font-size:13px;line-height:1.5}
+.lang button:hover{background:var(--hover)}
+.lang button[aria-pressed=true]{background:#000;color:#fff}
+.lang button:focus-visible{outline:2px solid #000;outline-offset:-3px}
+header .when{color:var(--sub);font-size:13px;margin-top:6px}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.under{display:flex;align-items:center;gap:4px 18px;margin:10px 0 8px;font-size:13px}
+.link{all:unset;cursor:pointer;font-size:13px;text-decoration:underline;text-decoration-color:#b9bcc2;text-underline-offset:4px;padding:4px 0}
+.link:hover{text-decoration-color:#000}
+.link:focus-visible{outline:2px solid #000;outline-offset:2px}
+.bar input[type=search]{height:36px;width:260px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--head);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.btn:hover,.btn[aria-expanded=true]{border-color:#9a9da3}
+.btn b{font-weight:500;max-width:15em;overflow:hidden;text-overflow:ellipsis}
+.btn .k{color:var(--sub)}
+.btn.drop::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:2px}
+.count{margin-right:auto;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+.count b{font-weight:500}
+
+.scroll{border:1px solid var(--line);overflow:auto;max-height:max(460px,calc(100dvh - 40px));overscroll-behavior-x:contain}
+table{border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.35;width:100%}
+th,td{padding:0 8px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+th{background:var(--head);font-weight:500;position:sticky;z-index:2}
+tr.g th{top:0;height:32px;text-align:left;border-left:1px solid var(--rule);font-size:13px}
+tr.c th{top:32px;height:50px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:0}
+td{height:45px;border-bottom:1px solid var(--rule)}
+tbody tr:hover td{background:var(--hover)}
+.gs{border-left:1px solid var(--rule)}
+.l{text-align:left}
+th.name,td.name{position:sticky;left:0;text-align:left;min-width:210px;max-width:230px;background:#fff;border-right:1px solid var(--rule)}
+th.name{background:var(--head);z-index:3}
+tr.g th.name{border-left:0}
+.name+.gs{border-left:0}
+.nm{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;min-height:44px;cursor:pointer}
+.nm:hover span{text-decoration:underline;text-underline-offset:3px}
+.nm:focus-visible{outline:2px solid #000;outline-offset:-1px}
+.nm span{overflow:hidden;text-overflow:ellipsis}
+.nm::after{content:"";width:6px;height:6px;border:solid #8a8d93;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin:0 3px 0 auto;flex:none}
+.nm[aria-expanded=true]::after{transform:translateY(1px) rotate(225deg);border-color:#000}
+.nm.flat{cursor:default}
+.nm.flat::after{display:none}
+.nm.flat:hover span{text-decoration:none}
+tr.on td.name{font-weight:500}
+tr.on td{border-bottom-color:transparent}
+tr.sub td{height:32px;font-size:12px;color:#4a4d53;border-bottom-color:transparent}
+tr.sub td.name{padding-left:33px;color:var(--sub)}
+tr.sub.end td{border-bottom-color:var(--rule)}
+td.link a{color:var(--sub);font-size:12px;text-underline-offset:3px;text-decoration-color:#b9bcc2}
+td.link a:hover{color:#000}
+.logo{width:16px;height:16px;flex:none;object-fit:contain}
+i.logo{display:inline-grid;place-items:center;border:1px solid #b9bcc2;border-radius:3px;font:500 10px/1 var(--sans);color:var(--sub)}
+.sort{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;width:100%;height:49px;padding:0 8px;cursor:pointer}
+.l .sort{align-items:flex-start}
+.sort small{color:var(--sub);font-size:11px;font-weight:400}
+.sort:hover{background:#e7e9ec}
+.sort:focus-visible{outline:2px solid #000;outline-offset:-2px}
+[aria-sort=descending] .t::after{content:" ↓"}
+[aria-sort=ascending] .t::after{content:" ↑"}
+.no{color:#b3b6bb}
+.top{font-weight:700}
+.w{display:inline-flex;align-items:center;gap:7px}
+.w::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid #000}
+.w.o::before{background:#000}
+.w.x{color:var(--sub)}.w.x::before{border-color:#9a9da3}
+td.lic{max-width:102px;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:56px 20px;text-align:center}
+.empty p{margin:0 0 14px}
+
+.pop{position:fixed;z-index:20;background:#fff;border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.13);padding:14px;overflow:auto;max-height:min(560px,70dvh)}
+.pop[hidden]{display:none}
+.pop h2{font:500 13px/1.4 var(--sans);margin:14px 0 4px;color:var(--sub)}
+.pop h2:first-child{margin-top:0}
+.pop p{margin:0 0 8px;color:var(--sub);font-size:13px;max-width:34em}
+.pop label{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:5px;cursor:pointer;min-height:32px}
+.pop label:hover{background:var(--head)}
+.pop label em{margin-left:auto;padding-left:14px;font-style:normal;color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.pop label small{color:var(--sub)}
+.pop input{accent-color:#000;width:15px;height:15px;margin:0;flex:none}
+.pop input[type=search]{width:100%;height:36px;padding:4px 12px;margin:2px 0 6px;border:1px solid var(--rule);border-radius:8px}
+.pop .more{margin:8px 6px 4px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.pop .two{display:grid;grid-template-columns:repeat(2,minmax(190px,1fr));gap:0 14px}
+.pop .foot{display:flex;gap:8px;position:sticky;bottom:-14px;background:#fff;padding:10px 0 14px;margin-bottom:-14px;border-top:1px solid var(--line)}
+.pop .foot .btn{height:32px;font-size:13px}
+
+footer{padding:22px 0 48px;font-size:13px;color:var(--sub)}
+footer h2{font:500 13px/1.4 var(--sans);color:var(--ink);margin:0 0 4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px 40px}
+footer ul{margin:0;padding-left:1.2em}
+
+@media (max-width:720px){
+  .wrap{padding:0 14px}
+  header{padding:16px 0 14px;margin-bottom:12px}
+  h1{font-size:24px;margin-bottom:4px}
+  header p{font-size:13px}
+  header .when{font-size:12px;margin-top:2px}
+  .lang{right:14px;top:0}
+  .lang button{padding:6px 10px;font-size:12px}
+  tr.sub td.name{padding-left:14px}
+  .nm::after{margin-right:0}
+  .bar{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px;scrollbar-width:none}
+  .bar::-webkit-scrollbar{display:none}
+  .bar input[type=search]{flex:none;width:168px;font-size:16px;height:40px}
+  .btn{height:40px;flex:none}
+  .under{flex-wrap:wrap;margin:8px 0}
+  .count{width:100%}
+  .link{padding:6px 0}
+  th.name,td.name{min-width:146px;max-width:146px}
+  th,td{padding:0 6px}
+  tr.c .sort{padding:0 6px;font-size:12px}
+  .nm span{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+  .pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;max-height:76dvh;border-radius:12px 12px 0 0;border-width:1px 0 0}
+  .pop label{min-height:42px}
+  .pop .two{grid-template-columns:1fr 1fr;gap:0 6px}
+  .pop .two small{display:none}
+}
+/* ---- アイコン、「?」、横スクロール ---- */
+.ic{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic .f{fill:currentColor}
+.w{color:#000}
+.w::before{display:none!important}
+.w.x{color:#7d8188}
+.count .w{gap:5px}
+.count .w span{color:var(--ink)}
+td.open{text-align:center}
+td.open .w{display:flex;justify-content:center;align-items:center;min-height:28px;min-width:28px}
+.hd{display:flex;align-items:stretch}
+.hd .sort{flex:1;width:auto;min-width:0}
+.hd .sort:has(+.q){padding-right:2px}
+.q{all:unset;box-sizing:border-box;cursor:help;flex:none;width:24px;display:grid;place-items:center;align-self:center;height:32px}
+.q::before{content:"?";width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font:600 10px/13px var(--sans);text-align:center;opacity:.62}
+.q:hover::before,.q[aria-expanded=true]::before{opacity:1}
+.q:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+tr.g .hd{align-items:center}
+tr.g .q{height:26px}
+#tip{position:fixed;z-index:30;max-width:min(300px,calc(100vw - 24px));background:#111;color:#fff;border-radius:8px;padding:10px 13px 11px;font-size:13px;line-height:1.6;box-shadow:0 6px 20px rgb(0 0 0/.22)}
+#tip[hidden]{display:none}
+#tip.mute{pointer-events:none}
+#tip b{display:block;font-weight:700}
+#tip p{margin:2px 0 0}
+#tip a{display:inline-block;margin-top:6px;color:#fff;text-underline-offset:4px;text-decoration-color:#93a0ae}
+#tip a:hover{text-decoration-color:#fff}
+#tip a:focus-visible{outline-color:#fff}
+.ck{display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}
+.ck input{width:15px;height:15px;margin:0;accent-color:var(--ink)}
+.scroll{overflow-x:hidden;max-width:100%}
+.scroll.wide{overflow-x:auto}
+td.aq{padding-right:26px}
+td.open .ic{width:19px;height:19px}
+.hd .sort:has(small)+.q{align-self:flex-start;height:24px;margin-top:3px}
+.few th,.few td{padding-inline:26px}
+.few tr.c th{padding-inline:18px}
+.few td.aq{padding-right:44px}
+.few td.open,.few tr.c th:has([data-q=open-weight]){padding-inline:10px;width:92px}
+.few th.name,.few td.name{min-width:290px;max-width:none;width:28%}
+@media (max-width:1000px){
+  .few th,.few td{padding-inline:14px}
+  .few tr.c th{padding-inline:6px}
+  .few td.aq{padding-right:32px}
+  .few th.name,.few td.name{min-width:230px}
+}
+.squeeze table{table-layout:fixed;width:100%}
+.squeeze th,.squeeze td{overflow:hidden;text-overflow:ellipsis;padding-inline:3px}
+.squeeze th.name,.squeeze td.name{min-width:0;max-width:none;width:17%}
+.squeeze .sort{padding-inline:3px;font-size:11px}
+.squeeze .sort .t,.squeeze .sort small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.squeeze tr.c .q,.squeeze tr.c .sort small{display:none}
+.squeeze .sort{align-items:flex-end;text-align:right}
+.squeeze .sort .t{white-space:normal;overflow-wrap:anywhere;line-height:1.2;max-height:3.6em}
+@media (max-width:720px){
+  .few th,.few td,.few td.aq{padding-inline:5px}
+  .few td.open,.few tr.c th:has([data-q=open-weight]){padding-inline:0;width:34px}
+  .few tr.c th{padding-inline:0;height:58px}
+  .few th.name,.few td.name{min-width:100px;max-width:none;width:auto}
+  .few.wide th.name,.few.wide td.name{min-width:138px}
+  .few .nm{gap:7px}
+  .few .nm span{overflow-wrap:anywhere}
+  .few tr.c .hd{flex-direction:column;align-items:flex-end;justify-content:center}
+  .few tr.c th.l .hd{align-items:flex-start}
+  .few tr.c .sort{flex:none;width:100%;height:26px;padding:4px 5px 0!important}
+  .few tr.c .sort small{display:none}
+  .few tr.c .q{width:32px;height:28px;margin-right:-3px}
+  .few td.open .w{min-width:0}
+  .q{width:22px;height:44px}
+  .squeeze th.name,.squeeze td.name{width:30%}
+}
+table.one tr.c th{top:0!important}
+table.one tr.c th{border-top:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-open" viewBox="0 0 16 16"><rect x="1.4" y="7.4" width="9" height="6.8" rx="1.2"/><path d="M8 7.2V4.2a3.2 3.2 0 0 1 6.4 0V7.4"/></symbol>
+<symbol id="i-closed" viewBox="0 0 16 16"><rect class="f" x="3.2" y="7.2" width="9.6" height="7" rx="1.2"/><path d="M5.1 7V4.7a2.9 2.9 0 0 1 5.8 0V7"/></symbol>
+</svg>
+<div class="page">
+<header><div class="wrap">
+  <h1 data-t="title"></h1>
+  <div class="lang" role="group" aria-label="Language"><button data-lang="ja" lang="ja">日本語</button><button data-lang="en" lang="en">English</button></div>
+  <p data-t="lead"></p>
+  <p class="when" id="when"></p>
+</div></header>
+<main class="wrap" inert>
+  <div class="bar" id="bar">
+    <input type="search" id="q">
+    <button class="btn drop" data-pop="who"><span class="k" data-t="fWho"></span><b></b></button>
+    <button class="btn drop" data-pop="size"><span class="k" data-t="fSize"></span><b></b></button>
+    <button class="btn drop" data-pop="since"><span class="k" data-t="fSince"></span><b></b></button>
+    <button class="btn drop" data-pop="price"><span class="k" data-t="fPrice"></span><b></b></button>
+    <button class="btn drop" data-pop="cols"><span class="k" data-t="fCols"></span><b></b></button>
+  </div>
+  <div class="under">
+    <span class="count" id="count" aria-live="polite"></span>
+    <label class="ck"><input type="checkbox" id="sx"><span data-t="sx"></span></label>
+    <button class="link" id="copy" data-t="copy"></button>
+    <button class="link" id="reset" data-t="reset"></button>
+  </div>
+  <div class="scroll" id="scroll" tabindex="0"></div>
+</main>
+<footer class="wrap" id="foot"></footer>
+</div>
+<div class="pop" id="pop" hidden></div>
+<div id="tip" role="tooltip" hidden></div>
+<script>
+const TERMS=/*TERMS*/null;
+let DATA=null, MAIN=[];   // 表のデータは data.json から読む（一番下の load）
+const $=(s,e=document)=>e.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let lang="ja";
+const L=x=>Array.isArray(x)?x[lang=="ja"?0:1]:x;      // [日本語, 英語]
+const T={
+ sx:["横スクロール","Scroll sideways"],moreTip:["くわしく","Learn more"],about:[n=>`${n}の説明`,n=>`About: ${n}`],
+ iOpen:["オープンウェイト","Open weights"],iOpenS:["重みが公開されていて、自分のマシンでも動かせる。","The weights are published, so you can run it on your own machine."],
+ iClosed:["クローズド","Closed"],iClosedS:["重みは非公開。API や提供元のサービスで使う。","The weights are not published. Use it through an API or the provider’s service."],
+ title:["LLMくらべ","LLM Kurabe"],
+ lead:["オープンウェイトとクローズドのモデルを、1つの表で見比べる。絞り込み・列・並び順は URL に残る。","Compare open-weight and closed models in one table. Filters, columns and sort order are kept in the URL."],
+ when:[(d,n)=>`${d} 時点・全 ${n} モデル`,(d,n)=>`As of ${d} · ${n} models in total`],
+ q:["モデル名でさがす","Search models"], table:["比較表","Comparison table"],
+ fWho:["モデル","Models"],fSize:["サイズ","Size"],fSince:["公開日","Released"],fPrice:["出力の価格","Output price"],fCols:["列","Columns"],
+ copy:["URL をコピー","Copy URL"],copied:["コピーした","Copied"],reset:["最初の状態に戻す","Reset"],
+ count:[n=>`${n} モデル`,n=>`${n} models`],open:["オープン","Open"],closed:["クローズド","Closed"],
+ allOpen:["オープン全部","All open"],allClosed:["クローズド全部","All closed"],all:["すべて","All"],
+ plus:["＋"," + "],more:[n=>` ほか${n}`,n=>` and ${n} more`],sep:["、",", "],
+ model:["モデル","Model"],
+ loadErr:["データを読み込めなかった。少し待ってから、ページを開き直してほしい。","Could not load the data. Please wait a moment and reload the page."],
+ empty:["条件に合うモデルがない。公開日かパラメータ数の条件をゆるめると出てくる。","No models match. Try a wider release date or parameter range."],
+ whoHelp:["チェックしたもののどれかに当てはまるモデルを出す。何も選ばなければ全部。","Shows models that match any checked item. With nothing checked, all models are shown."],
+ labs:["主な開発元","Main developers"],labsRest:["ほかの開発元","Other developers"],labsHit:["見つかった開発元","Matching developers"],
+ labQ:["開発元をさがす","Search developers"],labNo:["その名前の開発元はない。","No developer by that name."],
+ rest:[n=>`ほか ${n} 社を出す`,n=>`Show ${n} more`],restHide:["ほかの開発元をたたむ","Show fewer"],none:["選択を全部外す","Clear all"],
+ unk:["非公開のモデルも残す","Keep models that do not disclose it"],
+ unkHelp:["外すと、公開していない Claude や GPT は消える。","If unchecked, models such as Claude and GPT are hidden."],
+ sizeHelp:["10B は100億パラメータ。ファイルの大きさは、4bit で約5GB、16bit で約20GB。","10B means 10 billion parameters: about 5 GB at 4-bit, 20 GB at 16-bit."],
+ priceHelp:["100万トークンあたり。価格の無いモデルは残る。","Per million tokens. Models without a price stay in the list."],
+ colAll:["全部出す","Show all"],colDef:["最初の列に戻す","Default columns"],
+ from:[d=>`${d} から`,d=>`Since ${d}`],under:[p=>`$${p} 以下`,p=>`$${p} or less`],
+ eff:{"":["指定なし","Not specified"],none:["推論なし","No reasoning"],minimal:"Minimal",low:"Low",medium:"Medium",high:"High",xhigh:"xHigh",max:"Max",thinking:"Thinking"},
+};
+const FOOT=[`<div class="cols"><div><h2>表の見方</h2><ul>
+ <li>列の意味は、見出しの「?」か<a href="guide.html">ことばの説明</a>で見られる</li>
+ <li>矢印のあるモデルは、名前を押すと Max や High などの設定ごとの点が開く。設定ごとの点がある列（LMArena など）を出しているときだけ付く</li>
+ <li>太字は、いま表示しているモデルの中でその列の1位</li>
+ <li>「–」は、測られていないか、公開されていない値</li>
+ <li>閉じているときは、設定ごとの点のうち一番高いものを出す。バグ直しの費用は、その点を取った設定のもの</li>
+ <li>開発元の API が無いモデルの価格は、提供会社の中央値（* 付き）</li></ul></div>
+ <div><h2>出典</h2><ul>
+ <li>モデルの一覧・価格・コンテキスト・ライセンス名・ロゴ: <a href="https://models.dev/">models.dev</a>（<a href="licenses/models.dev.txt">MIT</a>）</li>
+ <li>総合スコア: <a href="https://epoch.ai/eci">Epoch AI, Epoch Capabilities Index</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）</li>
+ <li>ベンチマーク: <a href="https://epoch.ai/benchmarks">Epoch AI, Capabilities &amp; benchmarking</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）</li>
+ <li>投票の点: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">LMArena leaderboard dataset</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）</li>
+ <li>1件の費用: <a href="https://openrouter.ai/benchmarks/tau2-bench-airline">OpenRouter, benchmark-leaderboard</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）</li>
+ <li>バグ直し: <a href="https://bughunt.productcompass.pm/">Bug Hunt Bench</a>, Pawel Huryn（<a href="https://github.com/phuryn/bug-hunt-bench#author-and-license">MIT</a>）</li>
+ <li>サイズ（パラメータ数）: <a href="https://huggingface.co/">Hugging Face</a> の各モデルのページ</li>
+ <li>元のデータから変えた点: モデル名を出典の間でそろえ、点を丸め、設定ごとの点のうち一番高いものを選んだ</li>
+ <li>ロゴと名前は、それぞれの会社の商標</li>
+ <li>数値は毎日自動で集めている。間違いを見つけたら <a href="https://github.com/yousan/llm-compare/issues">GitHub の Issue</a> へ（<a href="https://github.com/yousan/llm-compare">コードとデータ</a>）</li></ul></div></div>`,
+`<div class="cols"><div><h2>How to read the table</h2><ul>
+ <li>For what a column means, use the “?” in its heading or see <a href="guide-en.html">What the columns mean</a></li>
+ <li>Models with an arrow open to show scores for each effort setting, such as Max or High. The arrow appears when a column with such scores, like LMArena, is shown</li>
+ <li>Bold marks the best value in a column among the models shown now</li>
+ <li>“–” means not measured or not disclosed</li>
+ <li>While closed, a model shows its highest score across settings. The bug-fixing cost is for the setting with that score</li>
+ <li>If the developer has no API of its own, the price is the median across providers (marked *)</li></ul></div>
+ <div><h2>Sources</h2><ul>
+ <li>Model list, prices, context length, license names, logos: <a href="https://models.dev/">models.dev</a> (<a href="licenses/models.dev.txt">MIT</a>)</li>
+ <li>Overall score: <a href="https://epoch.ai/eci">Epoch AI, Epoch Capabilities Index</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
+ <li>Benchmarks: <a href="https://epoch.ai/benchmarks">Epoch AI, Capabilities &amp; benchmarking</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
+ <li>Human votes: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">LMArena leaderboard dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
+ <li>Cost per task: <a href="https://openrouter.ai/benchmarks/tau2-bench-airline">OpenRouter, benchmark-leaderboard</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
+ <li>Bug fixing: <a href="https://bughunt.productcompass.pm/">Bug Hunt Bench</a>, Pawel Huryn (<a href="https://github.com/phuryn/bug-hunt-bench#author-and-license">MIT</a>)</li>
+ <li>Size (parameters): each model’s page on <a href="https://huggingface.co/">Hugging Face</a></li>
+ <li>Changes from the original data: model names were matched across sources, scores were rounded, and the best score across settings is shown</li>
+ <li>Logos and names are trademarks of their owners</li>
+ <li>The numbers are collected automatically every day. Found a mistake? Please <a href="https://github.com/yousan/llm-compare/issues">open an issue</a> (<a href="https://github.com/yousan/llm-compare">code and data</a>)</li></ul></div></div>`];
+
+const num=(v,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>num(v,1)+"%", usd=v=>"$"+(v>=100?num(v):v>=.1||v===0?num(v,2):String(+v.toPrecision(2)));
+const size=v=>v>=1000?num(v/1000,2)+"T":v>=100?num(v)+"B":num(v,1)+"B";
+const ctx=v=>v>=1e6?num(v/1e6,v%1e6>5e4&&v<9e6?1:0)+"M":num(Math.round(v/1000))+"K";
+const day=d=>lang=="ja"?d.replaceAll("-","/"):d, star=m=>m.psrc=="median"?"*":"";
+
+// 列。e: 点ではないが設定ごとの値がある、g: まとまり、d: 最初から出す、s: 高いほど良い点（1位を太字にする）、asc: 最初は小さい順
+// まとまりの見出しの「?」。名前だけでは分からない列（全体・入力など）があるときだけ、まとまりの行を出す
+const GQ={arena:"lmarena",price:"price",bugs:"bughunt"};
+const icon=o=>`<svg class="ic"><use href="#i-${o?"open":"closed"}"/></svg>`;
+const G={w:["重み","Weights"],score:["総合","Overall"],arena:["LMArena（人の投票）","LMArena (human votes)"],bench:["ベンチマーク","Benchmarks"],price:["価格（$/100万トークン）","Price ($/M tokens)"],task:["作業の費用","Task cost"],bugs:["バグ直し（Claude Code・Codex）","Bug fixing (Claude Code, Codex)"],spec:["仕様","Specs"]};
+const COLS=[
+ {k:"open",g:"w",q:"open-weight",t:["公開","Access"],d:1,f:m=>`<span class="w ${m.open?"o":"x"}" data-i="${m.open?"Open":"Closed"}" role="img" aria-label="${L(m.open?T.iOpen:T.iClosed)}">${icon(m.open)}</span>`},
+ {k:"eci",g:"score",q:"score",t:["スコア","Score"],u:["総合","Overall"],d:1,s:1,f:m=>num(m.eci,1)},
+ {k:"ar_all",g:"arena",t:["全体","Overall"],h:["2つの回答を人が見比べて投票した点","Rating from people voting between two answers"],s:1,f:m=>num(m.ar_all)},
+ {k:"ar_code",g:"arena",t:["コーディング","Coding"],h:["コーディングの質問だけの点","Coding prompts only"],s:1,f:m=>num(m.ar_code)},
+ {k:"ar_ja",g:"arena",t:["日本語","Japanese"],h:["日本語の質問だけの点","Japanese prompts only"],s:1,f:m=>num(m.ar_ja)},
+ {k:"gpqa",g:"bench",q:"gpqa",t:"GPQA",u:["科学の難問","Hard science"],s:1,f:m=>pct(m.gpqa)},
+ {k:"fmath",g:"bench",q:"frontiermath",t:"FrontierMath",u:["高度な数学","Advanced math"],s:1,f:m=>pct(m.fmath)},
+ {k:"simpleqa",g:"bench",q:"simpleqa",t:"SimpleQA",u:["事実の正確さ","Factual accuracy"],s:1,f:m=>pct(m.simpleqa)},
+ {k:"aime",g:"bench",q:"aime",t:"AIME",u:["競技数学","Contest math"],s:1,f:m=>pct(m.aime)},
+ {k:"pin",g:"price",t:["入力","Input"],asc:1,f:m=>usd(m.pin)+star(m)},
+ {k:"pout",g:"price",t:["出力","Output"],asc:1,f:m=>usd(m.pout)+star(m)},
+ {k:"cost",g:"task",q:"cost",t:["1件の費用","Cost per task"],u:["窓口対応の作業","Support chat"],asc:1,f:m=>`<span title="${L(["測った日","Measured"])}: ${day(m.cday)}">${usd(m.cost)}</span>`},
+ {k:"bug",g:"bugs",t:["直した数","Fixed"],u:["105個のうち","Out of 105"],s:1,f:m=>num(m.bug,1)},
+ {k:"bcost",g:"bugs",t:["1回の費用","Cost per run"],asc:1,e:1,f:m=>usd(m.bcost)},
+ {k:"size",g:"spec",q:"size",t:["サイズ","Size"],u:["パラメータ数","Parameters"],d:1,f:m=>size(m.size)},
+ {k:"date",g:"spec",t:["公開日","Released"],d:1,f:m=>day(m.date)},
+ {k:"ctx",g:"spec",q:"context",t:["コンテキスト","Context"],u:["トークン","Tokens"],f:m=>ctx(m.ctx)},
+ {k:"lic",g:"spec",q:"license",t:["ライセンス","License"],l:1,asc:1,f:m=>`<span title="${esc(m.lic)}">${esc(m.lic)}</span>`},
+ {k:"link",g:"spec",t:["リンク","Link"],l:1,no:1,f:m=>m.hf?`<a href="https://huggingface.co/${esc(m.hf)}" target="_blank" rel="noopener" title="Hugging Face">HF</a>`:`<a href="https://models.dev/models/${esc(m.id)}" target="_blank" rel="noopener" title="models.dev">info</a>`},
+ {k:"lab",g:"spec",t:["開発元","Developer"],l:1,asc:1,f:m=>esc(DATA.labs[m.lab])},
+];
+const SIZES=[["s",["10B 未満","Under 10B"],0,10],["m",["10B〜40B","10B–40B"],10,40],["l",["40B〜150B","40B–150B"],40,150],["xl",["150B 以上","150B and up"],150,1e9]];
+const SINCE=[["",T.all],["2026",["2026年から","Since 2026"]],["6m",["直近6か月","Last 6 months"]],["3m",["直近3か月","Last 3 months"]]];
+const PRICE=["","1","5","15"];
+const DEF={v:["anthropic"],w:["open"],size:[],unk:"1",since:"2026",price:"",q:"",cols:COLS.filter(c=>c.d).map(c=>c.k),sort:"eci",detail:[],x:""};
+const LISTS=["v","w","size","cols","detail"], clone=o=>JSON.parse(JSON.stringify(o));
+let S, langSet=false;
+
+function read(){
+  const p=new URLSearchParams(location.search); S=clone(DEF);
+  for(const k in DEF) if(p.has(k)) S[k]=LISTS.includes(k)?p.get(k).split(",").filter(Boolean):p.get(k);
+  S.cols=COLS.map(c=>c.k).filter(k=>S.cols.includes(k));
+  langSet=["ja","en"].includes(p.get("lang"));
+  lang=langSet?p.get("lang"):(navigator.language||"").startsWith("ja")?"ja":"en";
+}
+function write(){
+  const o=langSet?["lang="+lang]:[];
+  for(const k in DEF){const a=String(S[k]); if(a!==String(DEF[k])) o.push(k+"="+encodeURIComponent(a).replaceAll("%2C",",").replaceAll("%2F","/"))}
+  history.replaceState(null,"",location.pathname+(o.length?"?"+o.join("&"):""));
+}
+function cutoff(){
+  if(!/^\d+m$/.test(S.since)) return S.since;
+  const d=new Date(DATA.built); d.setMonth(d.getMonth()-parseInt(S.since)); return d.toISOString().slice(0,10);
+}
+function filtered(){
+  const from=cutoff(), q=S.q.trim().toLowerCase(), any=S.v.length||S.w.length, bands=SIZES.filter(b=>S.size.includes(b[0]));
+  return DATA.models.filter(m=>
+    (!any||S.v.includes(m.lab)||S.w.includes(m.open?"open":"closed"))
+    &&(!from||(m.date||"")>=from)
+    &&(!q||(m.name+" "+m.id+" "+DATA.labs[m.lab]).toLowerCase().includes(q))
+    &&(!bands.length||(m.size==null?S.unk=="1":bands.some(b=>m.size>=b[2]&&m.size<b[3])))
+    &&(!S.price||m.pout==null||m.pout<=+S.price));
+}
+function sorted(ms){
+  const [k,dir]=S.sort.split("."), c=COLS.find(c=>c.k==k), up=dir?dir=="asc":!!(c&&c.asc)||k=="name", s=up?1:-1;
+  const val=m=>k=="name"?m.name:k=="lab"?DATA.labs[m.lab]:k=="open"?+m.open:m[k];
+  return ms.sort((a,b)=>{const x=val(a),y=val(b);
+    if(x==null||y==null) return (x==null)-(y==null)||(b.date||"").localeCompare(a.date||"");
+    return s*(typeof x=="string"?x.localeCompare(y,"ja"):x-y)||(b.eci||0)-(a.eci||0)||(b.date||"").localeCompare(a.date||"")});
+}
+const logo=l=>DATA.logos.includes(l)?`<img class="logo" src="logos/${esc(l)}.svg" alt="">`:`<i class="logo" aria-hidden="true">${esc(DATA.labs[l][0].toUpperCase())}</i>`;
+const NO='<span class="no">–</span>';
+
+function render(keep){
+  if(!DATA) return;
+  const cs=COLS.filter(c=>S.cols.includes(c.k)), ms=sorted(filtered()), [sk,sd]=S.sort.split(".");
+  const top={}; cs.filter(c=>c.s).forEach(c=>top[c.k]=Math.max(...ms.map(m=>m[c.k]??-1)));
+  const first=(c,i)=>!i||cs[i-1].g!=c.g, groups=cs.some(c=>GQ[c.g]);
+  const ask=(q,n)=>q?`<button class="q" data-q="${q}" aria-label="${esc(L(T.about)(L(n)))}" aria-expanded="false"></button>`:"";
+  const sortAttr=(k,asc)=>sk!=k?"":` aria-sort="${(sd?sd=="asc":asc)?"ascending":"descending"}"`;
+  let h=`<table class="${groups?"":"one"}"><thead>`;
+  if(groups){h+=`<tr class="g"><th class="name"></th>`; cs.forEach((c,i)=>{if(first(c,i)) h+=`<th colspan="${cs.filter(x=>x.g==c.g).length}"><div class="hd">${L(G[c.g])}${ask(GQ[c.g],G[c.g])}</div></th>`}); h+="</tr>"}
+  h+=`<tr class="c"><th class="name l"${sortAttr("name",1)}><button class="sort" data-s="name"><span class="t">${L(T.model)}</span></button></th>`;
+  cs.forEach((c,i)=>h+=`<th class="${c.l?"l":""}${first(c,i)?" gs":""}"${sortAttr(c.k,c.asc)}${c.h?` title="${esc(L(c.h))}"`:""}><div class="hd">${c.no?`<span class="sort" style="cursor:default;background:none">${L(c.t)}</span>`:`<button class="sort" data-s="${c.k}"><span class="t">${L(c.t)}</span>${c.u?`<small>${L(c.u)}</small>`:""}</button>${ask(c.q,c.t)}`}</div></th>`);
+  h+="</tr></thead><tbody>";
+  let row=0;
+  for(const m of ms){
+    const kind=(m.open?"op":"cl")+(row++%2?" z":"");
+    const subs=(m.eff||[]).filter(e=>cs.some(c=>e[c.k]!=null)), can=subs.length>1, on=can&&S.detail.includes(m.id), nm=`${logo(m.lab)}<span>${esc(m.name)}</span>`, tip=esc(DATA.labs[m.lab]);
+    h+=`<tr class="${kind}${on?" on":""}"><td class="name">${can?`<button class="nm" data-m="${esc(m.id)}" aria-expanded="${on}" title="${tip}">${nm}</button>`:`<div class="nm flat" title="${tip}">${nm}</div>`}</td>`;
+    cs.forEach((c,i)=>{const has=c.k=="open"||c.k=="link"||m[c.k]!=null, moved=on&&subs.some(e=>e[c.k]!=null);
+      h+=`<td class="${c.l?"l ":""}${c.q&&!c.l?"aq ":""}${c.k=="lic"||c.k=="link"||c.k=="open"?c.k+" ":""}${first(c,i)?"gs ":""}${c.s&&has&&!moved?"s ":""}${c.s&&has&&m[c.k]==top[c.k]?"top":""}">${moved?"":has?c.f(m):NO}</td>`});
+    h+="</tr>";
+    if(on) subs.forEach((e,j)=>{h+=`<tr class="sub ${kind}${j==subs.length-1?" end":""}"><td class="name">${esc(L(T.eff[e.e]??e.e))}</td>`+cs.map((c,i)=>`<td class="${c.q&&!c.l?"aq ":""}${first(c,i)?"gs ":""}${c.s&&e[c.k]!=null?"s ":""}${c.s&&e[c.k]!=null&&e[c.k]==top[c.k]?"top":""}">${(c.s&&c.k!="eci"||c.e)&&m[c.k]!=null?(e[c.k]!=null?c.f(e):NO):""}</td>`).join("")+"</tr>"});
+  }
+  h+="</tbody></table>";
+  const box=$("#scroll"), x=box.scrollLeft, y=keep?box.scrollTop:0;
+  box.innerHTML=ms.length?h:`<div class="empty"><p>${L(T.empty)}</p><button class="btn" data-reset>${L(T.reset)}</button></div>`;
+  box.classList.toggle("few",cs.length<=6); untip(); fit();
+  box.scrollLeft=x; box.scrollTop=y;
+  const o=ms.filter(m=>m.open).length;
+  $("#count").innerHTML=`<b>${L(T.count)(ms.length)}</b><span class="w o">${icon(1)}<span>${L(T.open)} ${o}</span></span><span class="w x">${icon(0)}<span>${L(T.closed)} ${ms.length-o}</span></span>`;
+  labels(); write();
+}
+// 横スクロール: 列が画面に収まらなくなったら自動で入る。手で変えたら、次に列を変えるまでそれに従う
+function fit(){
+  const b=$("#scroll"), t=$("table",b);
+  b.classList.remove("squeeze","wide");
+  const over=!!t&&t.offsetWidth>b.clientWidth+1, on=S.x?S.x=="1":over;
+  b.classList.toggle("wide",on); b.classList.toggle("squeeze",over&&!on); $("#sx").checked=on;
+}
+// 「?」とアイコンの説明
+let tipFor=null, tipPin=false, tipT=0;
+function tip(el,pin){
+  clearTimeout(tipT); if(tipFor!=el) untip(); tipFor=el; tipPin=!!pin;
+  const p=$("#tip"), q=el.dataset.q, i=el.dataset.i, [n,s]=q?TERMS[q]:[T["i"+i],T["i"+i+"S"]];
+  const from=location.search.slice(1);
+  p.innerHTML=`<b>${L(n)}</b><p>${L(s)}</p>`+(q?`<a href="guide${lang=="ja"?"":"-en"}.html${from?"?from="+encodeURIComponent(from):""}#${q}">${L(T.moreTip)}</a>`:"");
+  p.classList.toggle("mute",!q); p.hidden=false; if(q) el.setAttribute("aria-expanded",true);
+  const r=el.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight, up=r.bottom+h+10>innerHeight;
+  p.style.left=Math.max(12,Math.min(r.left+r.width/2-w/2,innerWidth-w-12))+"px"; p.style.top=(up?r.top-h-2:r.bottom+2)+"px";
+}
+function untip(focus){
+  clearTimeout(tipT); if(!tipFor) return;
+  const el=tipFor; if(el.dataset.q) el.setAttribute("aria-expanded",false);
+  if(focus) el.focus(); tipFor=null; tipPin=false; $("#tip").hidden=true;
+}
+document.addEventListener("pointerover",e=>{
+  if(e.pointerType=="touch") return;
+  const el=e.target.closest?.("[data-q],[data-i]");
+  if(el){clearTimeout(tipT); if(el!=tipFor) tip(el)}
+  else if(e.target.closest?.("#tip")) clearTimeout(tipT);
+  else if(tipFor&&!tipPin){clearTimeout(tipT); tipT=setTimeout(untip,180)}
+});
+document.addEventListener("focusin",e=>{if(e.target.matches("[data-q]:focus-visible")) tip(e.target); else if(tipFor&&!e.target.closest("#tip")&&e.target!=tipFor) untip()});
+function labels(){
+  const set=(k,t)=>$(`[data-pop=${k}] b`).textContent=t;
+  const who=[...S.v.map(v=>DATA.labs[v]||v),...(S.w.includes("open")?[L(T.allOpen)]:[]),...(S.w.includes("closed")?[L(T.allClosed)]:[])], j=a=>a.join(L(T.plus));
+  set("who",!who.length?L(T.all):who.length>3?j(who.slice(0,2))+L(T.more)(who.length-2):j(who));
+  set("size",S.size.length?SIZES.filter(b=>S.size.includes(b[0])).map(b=>L(b[1])).join(L(T.sep)):L(T.all));
+  set("since",L((SINCE.find(x=>x[0]==S.since)||[0,L(T.from)(S.since)])[1]));
+  set("price",S.price?L(T.under)(S.price):L(T.all));
+  set("cols",`${S.cols.length} / ${COLS.length}`);
+  if($("#q").value!=S.q) $("#q").value=S.q;
+}
+function applyLang(){
+  document.documentElement.lang=lang; document.title=L(T.title);
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L(T[e.dataset.t]));
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang==lang));
+  $("#q").placeholder=L(T.q); $("#q").setAttribute("aria-label",L(T.q)); $("#scroll").setAttribute("aria-label",L(T.table));
+  if(DATA) $("#when").textContent=L(T.when)(day(DATA.built),DATA.models.length); $("#foot").innerHTML=L(FOOT);
+}
+
+// 絞り込みの小窓
+let openPop=null, labQ="", labAll=false;
+// 主な開発元: 直近1年に出したモデルのうち、点のあるものが多い順に12社。並びは総合スコア順
+const mainLabs=()=>{
+  const d=new Date(DATA.built); d.setFullYear(d.getFullYear()-1);
+  const from=d.toISOString().slice(0,10), keys=COLS.filter(c=>c.s).map(c=>c.k), n={}, best={};
+  DATA.models.forEach(m=>{if((m.date||"")>=from&&keys.some(k=>m[k]!=null)){n[m.lab]=(n[m.lab]||0)+1; best[m.lab]=Math.max(best[m.lab]||0,m.eci||0)}});
+  return Object.keys(n).sort((a,b)=>n[b]-n[a]||best[b]-best[a]).slice(0,12).sort((a,b)=>best[b]-best[a]);
+};
+const box=(n,v,on,t,em,type="checkbox")=>`<label><input type="${type}" name="${n}" value="${esc(v)}"${on?" checked":""}><span>${t}</span>${em!=null?`<em>${em}</em>`:""}</label>`;
+const POP={
+  who(){
+    const from=cutoff(), ms=DATA.models.filter(m=>!from||(m.date||"")>=from), n={}; ms.forEach(m=>n[m.lab]=(n[m.lab]||0)+1);
+    const name=(a,b)=>DATA.labs[a].localeCompare(DATA.labs[b]), q=labQ.trim().toLowerCase();
+    const head=[...MAIN,...S.v.filter(v=>DATA.labs[v]&&!MAIN.includes(v)).sort(name)], rest=Object.keys(n).filter(l=>!head.includes(l)).sort(name);
+    const list=ls=>`<div class="two">`+ls.map(l=>box("v",l,S.v.includes(l),`<span style="display:flex;gap:8px;align-items:center">${logo(l)}${esc(DATA.labs[l])}</span>`,n[l]||0)).join("")+`</div>`;
+    const hit=q&&[...head,...rest].filter(l=>(DATA.labs[l]+" "+l).toLowerCase().includes(q));
+    return `<p>${L(T.whoHelp)}</p>`
+      +box("w","open",S.w.includes("open"),L(T.allOpen),ms.filter(m=>m.open).length)+box("w","closed",S.w.includes("closed"),L(T.allClosed),ms.filter(m=>!m.open).length)
+      +`<hr><input type="search" id="labq" value="${esc(labQ)}" placeholder="${L(T.labQ)}" aria-label="${L(T.labQ)}">`
+      +(q?`<h2>${L(T.labsHit)}</h2>`+(hit.length?list(hit):`<p>${L(T.labNo)}</p>`)
+        :`<h2>${L(T.labs)}</h2>`+list(head)+(labAll?`<h2>${L(T.labsRest)}</h2>`+list(rest):"")+`<button class="link more" data-act="more" aria-expanded="${labAll}">${labAll?L(T.restHide):L(T.rest)(rest.length)}</button>`)
+      +`<div class="foot"><button class="btn" data-act="none">${L(T.none)}</button></div>`;
+  },
+  size:()=>`<p style="max-width:22em">${L(T.sizeHelp)}</p>`+SIZES.map(b=>box("size",b[0],S.size.includes(b[0]),L(b[1]))).join("")+`<hr>`+box("unk","1",S.unk=="1",L(T.unk))+`<p style="margin:6px 6px 0;max-width:20em">${L(T.unkHelp)}</p>`,
+  since:()=>SINCE.map(x=>box("since",x[0],S.since==x[0],L(x[1]),null,"radio")).join(""),
+  price:()=>PRICE.map(x=>box("price",x,S.price==x,x?L(T.under)(x):L(T.all),null,"radio")).join("")+`<p style="margin:6px 6px 0;max-width:18em">${L(T.priceHelp)}</p>`,
+  cols:()=>Object.entries(G).map(([g,t])=>`<h2>${L(t)}</h2><div class="two">`+COLS.filter(c=>c.g==g).map(c=>box("cols",c.k,S.cols.includes(c.k),L(c.t)+(c.u?` <small>${L(c.u)}</small>`:""))).join("")+`</div>`).join("")
+    +`<div class="foot"><button class="btn" data-act="all">${L(T.colAll)}</button><button class="btn" data-act="def">${L(T.colDef)}</button></div>`,
+};
+const WIDTH={who:500,cols:500,size:290,since:200,price:250};
+function show(k,keep){
+  const p=$("#pop"), b=$(`[data-pop=${k}]`), y=keep?p.scrollTop:0;
+  document.querySelectorAll("[data-pop]").forEach(x=>x.setAttribute("aria-expanded",x==b));
+  p.innerHTML=POP[k](); p.hidden=false; openPop=k;
+  const r=b.getBoundingClientRect(), w=Math.min(WIDTH[k],innerWidth-24);
+  p.style.width=w+"px"; p.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+"px"; p.style.top=r.bottom+6+"px";
+  p.style.maxHeight=innerWidth>720?Math.max(260,Math.min(600,innerHeight-r.bottom-20))+"px":"";
+  p.scrollTop=y;
+}
+function hide(focus){ if(!openPop) return; const b=$(`[data-pop=${openPop}]`); $("#pop").hidden=true; b.setAttribute("aria-expanded",false); openPop=null; if(focus) b.focus(); }
+function reset(){ S=clone(DEF); hide(); render(); }
+
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-reset]")) return reset();
+  const tq=e.target.closest("[data-q],[data-i]");
+  if(tq){hide(); if(tq==tipFor&&tipPin) untip(); else{tip(tq,1); if(!e.detail) $("#tip a")?.focus()} return}
+  if(!e.target.closest("#tip")) untip();
+  const b=e.target.closest("[data-pop]"); if(b){labQ=""; labAll=false; return openPop==b.dataset.pop?hide():show(b.dataset.pop)}
+  const g=e.target.closest("[data-lang]"); if(g){lang=g.dataset.lang; langSet=true; hide(); applyLang(); render(1); return}
+  const n=e.target.closest("[data-m]");
+  if(n&&!openPop){const id=n.dataset.m; S.detail=S.detail.includes(id)?S.detail.filter(x=>x!=id):[...S.detail,id]; render(1); $(`[data-m="${CSS.escape(id)}"]`)?.focus({preventScroll:true}); return}
+  const s=e.target.closest("[data-s]");
+  if(s){const k=s.dataset.s,c=COLS.find(c=>c.k==k),asc=k=="name"||!!(c&&c.asc),[ck,cd]=S.sort.split("."),cur=cd?cd=="asc":asc;
+    S.sort=ck!=k?k:cur==asc?k+(asc?".desc":".asc"):k; render(); $(`[data-s="${k}"]`)?.focus({preventScroll:true}); return}
+  const a=e.target.closest("[data-act]");
+  if(a){({more(){labAll=!labAll},none(){S.v=[];S.w=[]},all(){S.cols=COLS.map(c=>c.k);S.x=""},def(){S.cols=[...DEF.cols];S.x=""}})[a.dataset.act](); render(); if(openPop){show(openPop,1); $(`#pop [data-act=${a.dataset.act}]`)?.focus({preventScroll:true})} return}
+  if(openPop&&!e.target.closest("#pop")) hide();
+});
+document.addEventListener("change",e=>{
+  const {name:n,value:v,checked:on,type}=e.target; if(!n||!e.target.closest("#pop")) return;
+  if(type=="radio") S[n]=v; else if(n=="unk") S.unk=on?"1":"0";
+  else if(n=="cols"){S.cols=COLS.map(c=>c.k).filter(k=>k==v?on:S.cols.includes(k)); S.x=""}
+  else S[n]=on?[...S[n],v]:S[n].filter(x=>x!=v);
+  render();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id!="labq") return;
+  const i=e.target.selectionStart; labQ=e.target.value; if(e.isComposing) return;   // 変換中に作り直すと文字が消える
+  show("who",1); const x=$("#labq"); x.focus({preventScroll:true}); x.setSelectionRange(i,i);
+});
+document.addEventListener("compositionend",e=>{if(e.target.id=="labq"){labQ=e.target.value; show("who",1); $("#labq").focus({preventScroll:true})}});
+document.addEventListener("keydown",e=>{if(e.key=="Escape"){if(tipFor) untip($("#tip").contains(document.activeElement)); else hide(true)}});
+addEventListener("resize",()=>{fit(); untip(); if(openPop&&innerWidth>720) show(openPop,1)});
+$("#sx").onchange=e=>{S.x=e.target.checked?"1":"0"; fit(); write()};
+$("#scroll").addEventListener("scroll",()=>untip(),{passive:true});
+addEventListener("scroll",()=>{untip(); if(openPop&&innerWidth>720) hide()},{passive:true});
+$("#q").addEventListener("input",e=>{S.q=e.target.value; render()});
+$("#reset").onclick=reset;
+$("#copy").onclick=async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText(location.href)}catch{const t=document.createElement("textarea");t.value=location.href;document.body.append(t);t.select();document.execCommand("copy");t.remove()}
+  b.textContent=L(T.copied); setTimeout(()=>b.textContent=L(T.copy),1500);
+};
+addEventListener("popstate",()=>{read();applyLang();render()});
+async function load(){
+  read(); applyLang();
+  try{
+    const r=await fetch("data.json",{cache:"no-cache"}); if(!r.ok) throw r.status;
+    DATA=await r.json();
+  }catch(e){console.error("data.json",e); $("#scroll").innerHTML=`<div class="empty"><p>${L(T.loadErr)}</p></div>`; return}
+  MAIN=mainLabs(); $("main").inert=false; applyLang(); render();
+}
+load();
+</script>
+</body>
+</html>
